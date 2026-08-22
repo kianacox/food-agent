@@ -3,10 +3,9 @@
   Keep sections you don't need but mark them "N/A" rather than removing them.
 -->
 
-## Related issue
+## Partner ticket
 
-<!-- Link the tracking issue so the board stays in sync. Use "Closes #<id>" to
-     auto-close it on merge, or "Refs #<id>" if this PR only partially addresses it. -->
+<!-- Link the tracking issue. Use a closing keyword so merging closes it. -->
 
 Closes #
 
@@ -17,8 +16,11 @@ Closes #
 
 ## Why it changed
 
-<!-- The problem this solves or the decision it implements. Link the spec issue
-     section if there is one. -->
+<!-- The problem this solves or the decision it implements. Link the spec/ADR
+     section if there is one.
+
+     If this changes behaviour spec.md describes, update spec.md in this PR —
+     or say here why it doesn't need updating. -->
 
 ## How it changed
 
@@ -27,9 +29,8 @@ Closes #
 
 ## How it was tested
 
-<!-- Commands run and their result (test, lint, build), plus manual steps: which
-     screen, which model/profile, which environment. Enough for a reviewer to
-     reproduce. For evals, note whether Tier A (free) or Tier B (token-spend) ran. -->
+<!-- Commands run and their result (unit/integration, typecheck, lint, build,
+     manual steps). Enough for a reviewer to reproduce. -->
 
 ## Screenshots
 
@@ -37,5 +38,5 @@ Closes #
 
 ## Anything else reviewers should know
 
-<!-- Follow-ups, known gaps, out-of-scope items, risky areas, env/API-key or
-     config changes, migration notes. Delete if N/A. -->
+<!-- Follow-ups, known gaps, out-of-scope items, risky areas, migration notes.
+     Delete if N/A. -->
