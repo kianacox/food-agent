@@ -1,6 +1,8 @@
 name: Tests
 
 on:
+  push:
+    branches: [ci/pr-tests]
   pull_request:
     types: [opened, synchronize, reopened]
 
