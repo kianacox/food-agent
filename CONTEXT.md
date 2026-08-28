@@ -1,14 +1,24 @@
 # Food Agent
 
 The domain language for a personal, conversational food assistant that plans
-meals and shopping around a diner's dietary constraints.
+meals and shopping around each diner's dietary constraints.
 
 ## Language
 
+**Household**:
+The set of diners the agent serves. A meal may be for one diner or for several
+diners together.
+_Avoid_: Family, account, group
+
 **Diner**:
-The single person the agent serves, whose dietary constraints shape every
-suggestion.
+Any one member of the household the agent serves, whose dietary constraints
+shape every suggestion made for them. A diner has a role (`self` or `child`).
 _Avoid_: User, account, client, customer
+
+**Shared meal**:
+A meal for more than one diner at once. A shared meal must satisfy the union of
+the relevant diners' dietary constraints.
+_Avoid_: Group meal, combined meal
 
 **Dietary constraint**:
 A rule about what the diner can or will eat, applied to every meal and
