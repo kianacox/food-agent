@@ -16,8 +16,8 @@ Closes #
 
 ## Why it changed
 
-<!-- The problem this solves or the decision it implements. Link the spec/ADR
-     section if there is one.
+<!-- The problem this solves or the decision it implements. Link the issue
+     thread the decision was settled in.
 
      If this changes behaviour spec.md describes, update spec.md in this PR —
      or say here why it doesn't need updating. -->
