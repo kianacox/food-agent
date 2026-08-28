@@ -10,11 +10,8 @@ const DietaryConstraint = z
 const Diner = z
   .object({
     name: z.string(),
-    role: z.enum(["self", "child"]),
     constraints: z.array(DietaryConstraint),
     dislikes: z.array(z.string()),
-    preferSeasonal: z.boolean(),
-    minimiseUltraProcessed: z.boolean(),
     safeFoods: z.array(z.string()),
   })
   .strict();
@@ -22,9 +19,26 @@ const Diner = z
 export const ProfileSchema = z
   .object({
     diners: z.array(Diner),
-    substitutions: z.record(z.string(), z.string()),
+    // The diner the agent is talking to. Distinct from the target of a meal:
+    // "cook me dinner" resolves to this diner, "cook for Wednesday" does not.
+    self: z.string(),
+    // Household policy: applies to every meal, whoever it is for.
+    preferSeasonal: z.boolean(),
+    minimiseUltraProcessed: z.boolean(),
+    // Kitchen knowledge, keyed by the constraint ingredient each swap serves, so
+    // the prompt builder can render only the swaps a target actually needs.
+    substitutions: z.record(z.string(), z.record(z.string(), z.string())),
   })
-  .strict();
+  .strict()
+  // Diners are targeted by name, so a duplicate name makes a target ambiguous.
+  .refine(
+    (p) => new Set(p.diners.map((d) => d.name)).size === p.diners.length,
+    { message: "diner names must be unique", path: ["diners"] },
+  )
+  .refine((p) => p.diners.some((d) => d.name === p.self), {
+    message: "self must name a diner in the household",
+    path: ["self"],
+  });
 
 export type Profile = z.infer<typeof ProfileSchema>;
 
@@ -33,23 +47,17 @@ export const profile: Profile = {
   diners: [
     {
       name: "Kiana",
-      role: "self",
       constraints: [
         { type: "substitute", ingredient: "gluten" },
         { type: "avoid_as_primary", ingredient: "dairy" },
       ],
       dislikes: ["prawns", "shrimp", "oysters", "mussels", "olives"],
-      preferSeasonal: true,
-      minimiseUltraProcessed: true,
       safeFoods: [],
     },
     {
       name: "Wednesday",
-      role: "child",
       constraints: [],
       dislikes: [],
-      preferSeasonal: true,
-      minimiseUltraProcessed: true,
       safeFoods: [
         "pasta",
         "rice",
@@ -61,11 +69,21 @@ export const profile: Profile = {
       ],
     },
   ],
+  self: "Kiana",
+  preferSeasonal: true,
+  minimiseUltraProcessed: true,
   substitutions: {
-    "soy sauce": "gluten-free soy sauce",
-    "pasta": "gluten-free pasta",
-    "bread": "gluten-free bread",
-    "noodles": "rice noodles",
-    "milk": "soy milk",
+    gluten: {
+      "soy sauce": "gluten-free soy sauce",
+      "pasta": "gluten-free pasta",
+      "bread": "gluten-free bread",
+      "noodles": "rice noodles",
+    },
+    // Not rendered while dairy is an avoid_as_primary constraint — supporting
+    // amounts are allowed, so there is nothing to swap. Kept as kitchen
+    // knowledge for if that constraint ever tightens to a substitute.
+    dairy: {
+      "milk": "soy milk",
+    },
   },
 };

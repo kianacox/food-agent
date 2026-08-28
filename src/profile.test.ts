@@ -1,6 +1,16 @@
 import { describe, it, expect } from "vitest";
 import { ProfileSchema, profile } from "./profile.js";
 
+const valid = {
+  diners: [
+    { name: "Test", constraints: [], dislikes: [], safeFoods: [] },
+  ],
+  self: "Test",
+  preferSeasonal: true,
+  minimiseUltraProcessed: true,
+  substitutions: {},
+};
+
 describe("profile", () => {
   it("accepts the hand-edited profile", () => {
     expect(ProfileSchema.safeParse(profile).success).toBe(true);
@@ -8,46 +18,78 @@ describe("profile", () => {
 
   it("rejects an unknown constraint type", () => {
     const bad = {
+      ...valid,
       diners: [
         {
           name: "Test",
-          role: "self",
           constraints: [{ type: "banish", ingredient: "gluten" }],
           dislikes: [],
-          preferSeasonal: true,
-          minimiseUltraProcessed: true,
           safeFoods: [],
         },
       ],
-      substitutions: {},
     };
     expect(ProfileSchema.safeParse(bad).success).toBe(false);
   });
 
   it("rejects unknown keys (strict)", () => {
+    expect(ProfileSchema.safeParse({ ...valid, extra: true }).success).toBe(
+      false,
+    );
+  });
+
+  it("rejects a diner carrying a role", () => {
     const bad = {
-      diners: [],
-      substitutions: {},
-      extra: true,
+      ...valid,
+      diners: [
+        {
+          name: "Test",
+          role: "self",
+          constraints: [],
+          dislikes: [],
+          safeFoods: [],
+        },
+      ],
     };
     expect(ProfileSchema.safeParse(bad).success).toBe(false);
   });
 
-  it("rejects an unknown diner role", () => {
+  it("rejects per-diner household policy", () => {
     const bad = {
+      ...valid,
       diners: [
         {
           name: "Test",
-          role: "pet",
           constraints: [],
           dislikes: [],
-          preferSeasonal: true,
-          minimiseUltraProcessed: true,
           safeFoods: [],
+          preferSeasonal: true,
         },
       ],
-      substitutions: {},
     };
     expect(ProfileSchema.safeParse(bad).success).toBe(false);
+  });
+
+  it("rejects duplicate diner names", () => {
+    const bad = {
+      ...valid,
+      diners: [
+        { name: "Test", constraints: [], dislikes: [], safeFoods: [] },
+        { name: "Test", constraints: [], dislikes: [], safeFoods: [] },
+      ],
+    };
+    expect(ProfileSchema.safeParse(bad).success).toBe(false);
+  });
+
+  it("rejects a self that names no diner", () => {
+    expect(
+      ProfileSchema.safeParse({ ...valid, self: "Nobody" }).success,
+    ).toBe(false);
+  });
+
+  it("keys substitutions by the constraint ingredient they serve", () => {
+    expect(Object.keys(profile.substitutions)).toContain("gluten");
+    expect(profile.substitutions["gluten"]?.["pasta"]).toBe(
+      "gluten-free pasta",
+    );
   });
 });
