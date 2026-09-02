@@ -2,6 +2,7 @@ import "dotenv/config";
 import Anthropic from "@anthropic-ai/sdk";
 import { household } from "./household.ts";
 import { buildSystemPrompt } from "./system-prompt.ts";
+import { runTool, tools } from "./tools/index.ts";
 
 export const MAX_TURNS = 10;
 
@@ -20,6 +21,8 @@ export async function runAgent(
       model: "claude-sonnet-5",
       max_tokens: 1024,
       system: systemPrompt,
+      tools,
+      tool_choice: { type: "auto", disable_parallel_tool_use: true },
       messages,
     });
 
@@ -29,7 +32,20 @@ export async function runAgent(
       return text ? text.text : "";
     }
 
+    // The assistant turn goes back verbatim, tool_use blocks and all: the API
+    // matches each result to its call by the id inside those blocks, so a
+    // rewritten or dropped assistant turn leaves the results pointing nowhere.
     messages.push({ role: "assistant", content: response.content });
+
+    // Every tool_use block must be answered, in one user turn, before the
+    // model will say anything else. An unanswered call is a protocol error,
+    // not a missing detail — hence map over all of them rather than handling
+    // the first.
+    const results = response.content
+      .filter((block) => block.type === "tool_use")
+      .map(runTool);
+
+    messages.push({ role: "user", content: results });
   }
 
   return "I couldn't complete that — please rephrase.";
