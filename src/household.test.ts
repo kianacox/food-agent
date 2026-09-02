@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { HouseholdSchema, household } from "./household.js";
+import { HouseholdSchema, household } from "./household.ts";
 
 const valid = {
   diners: [

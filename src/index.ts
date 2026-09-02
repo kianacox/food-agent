@@ -1,5 +1,7 @@
 import "dotenv/config";
 import Anthropic from "@anthropic-ai/sdk";
+import { household } from "./household.ts";
+import { buildSystemPrompt } from "./system-prompt.ts";
 
 export const MAX_TURNS = 10;
 
@@ -7,6 +9,7 @@ export const MAX_TURNS = 10;
 export async function runAgent(
   client: Anthropic,
   userMessage: string,
+  systemPrompt: string,
 ): Promise<string> {
   const messages: Anthropic.MessageParam[] = [
     { role: "user", content: userMessage },
@@ -16,6 +19,7 @@ export async function runAgent(
     const response = await client.messages.create({
       model: "claude-sonnet-5",
       max_tokens: 1024,
+      system: systemPrompt,
       messages,
     });
 
@@ -34,10 +38,14 @@ export async function runAgent(
 // Run only when executed directly, so tests can import runAgent without a real call.
 if (import.meta.main) {
   const client = new Anthropic({ apiKey: process.env["ANTHROPIC_API_KEY"] });
+  // The target is hardcoded because this entry point has no way to ask who is
+  // eating. The web chat in #8 is what supplies it for real; until then this
+  // demonstrates one target, not a default — the builder has no default.
   console.log(
     await runAgent(
       client,
-      "Hey Claude!. Tell me what tools you currently have available.",
+      "What should I have for dinner tonight?",
+      buildSystemPrompt(household, ["Kiana"]),
     ),
   );
 }
