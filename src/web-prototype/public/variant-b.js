@@ -153,7 +153,7 @@ export function mount(root) {
       (m) => `
       <section class="vb-tile ${SPAN[m.id] ?? ""}" data-status="${m.status}">
         <header><span>${m.emoji}</span> ${m.label}<span class="vb-grip">⠿</span></header>
-        <div class="vb-body">${m.body()}</div>
+        <div class="vb-body" data-module="${m.id}">${m.body()}</div>
       </section>`,
     )
     .join("");
@@ -212,6 +212,12 @@ function wire(root) {
   root.querySelectorAll("[data-target]").forEach((b) =>
     b.addEventListener("click", () => toggleTarget(b.dataset.target)),
   );
+
+  // Interactive modules attach their own behaviour to their own markup.
+  enabledModules().forEach((m) => {
+    const el = root.querySelector(`[data-module="${m.id}"]`);
+    if (el) m.wire?.(el);
+  });
 
   const input = root.querySelector(".vb-command input");
   input.addEventListener("input", () => (state.draft = input.value));

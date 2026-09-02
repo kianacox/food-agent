@@ -11,7 +11,7 @@ let tab = "chat";
 
 // A tab label has to fit in ~7 characters, which is this layout's problem and
 // not the registry's. Anything unknown falls back to its first word.
-const SHORT = { household: "who's", seasonal: "season", week: "plan" };
+const SHORT = { household: "who's", kitchen: "rules", shopping: "list" };
 const short = (m) => SHORT[m.id] ?? m.label.split(" ")[0].toLowerCase();
 
 const CSS = `
@@ -209,8 +209,8 @@ function stream(modules) {
     .map(
       (m) => `
       <section class="vc-slide">
-        <header><span>${m.emoji}</span> ${m.label}<small>${m.summary}</small></header>
-        <div class="vc-slide-body">${m.body()}</div>
+        <header><span>${m.emoji}</span> ${m.label}<small>${m.summary()}</small></header>
+        <div class="vc-slide-body" data-module="${m.id}">${m.body()}</div>
       </section>`,
     )
     .join("");
@@ -236,8 +236,8 @@ function panel(m) {
   return `
     <div class="vc-panel">
       <h2>${m.emoji} ${m.label}</h2>
-      <p class="vc-sub">${m.status === "soon" ? "COMING SOON · " : ""}${m.summary}</p>
-      <div class="vc-inner">${m.body()}</div>
+      <p class="vc-sub">${m.status === "soon" ? "COMING SOON · " : ""}${m.summary()}</p>
+      <div class="vc-inner" data-module="${m.id}">${m.body()}</div>
     </div>`;
 }
 
@@ -245,6 +245,12 @@ function wire(root) {
   root.querySelectorAll("[data-target]").forEach((b) =>
     b.addEventListener("click", () => toggleTarget(b.dataset.target)),
   );
+
+  // Interactive modules attach their own behaviour to their own markup.
+  enabledModules().forEach((m) => {
+    const el = root.querySelector(`[data-module="${m.id}"]`);
+    if (el) m.wire?.(el);
+  });
 
   root.querySelectorAll("[data-tab]").forEach((b) =>
     b.addEventListener("click", () => {

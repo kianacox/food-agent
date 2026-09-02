@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>food agent — responsive check</title>
+    <style>
+      body {
+        margin: 0;
+        padding: 20px;
+        background: #16121d;
+        color: #efe9f7;
+        font: 12px ui-monospace, "Cascadia Mono", Consolas, monospace;
+      }
+      h1 { font-size: 13px; letter-spacing: .12em; text-transform: uppercase; color: #ff8ac4; margin: 0 0 4px; }
+      p { margin: 0 0 18px; color: #8d84a0; }
+      .row { display: flex; gap: 20px; align-items: flex-start; overflow-x: auto; padding-bottom: 20px; }
+      figure { margin: 0; flex: none; }
+      figcaption { padding: 0 0 8px; color: #8d84a0; }
+      iframe { border: 1px solid #4b4458; border-radius: 10px; background: #fff; display: block; }
+    </style>
+  </head>
+  <body>
+    <!-- PROTOTYPE tool. Each frame is a real viewport, so the media queries in
+         the variant fire for real rather than being simulated. -->
+    <h1>Responsive check</h1>
+    <p>
+      Variant A at three widths. Change <code>?variant=</code> in the sources
+      below to check another. Each frame is live — type in them.
+    </p>
+    <div class="row">
+      <figure>
+        <figcaption>desktop · 1280 × 860 · rail visible</figcaption>
+        <iframe src="/?variant=A" width="1280" height="860"></iframe>
+      </figure>
+      <figure>
+        <figcaption>tablet · 820 × 900 · rail becomes a drawer</figcaption>
+        <iframe src="/?variant=A" width="820" height="900"></iframe>
+      </figure>
+      <figure>
+        <figcaption>mobile · 390 × 800</figcaption>
+        <iframe src="/?variant=A" width="390" height="800"></iframe>
+      </figure>
+    </div>
+  </body>
+</html>

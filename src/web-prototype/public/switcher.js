@@ -79,8 +79,10 @@ function modulesPanel() {
           (m) => `
           <label>
             <input type="checkbox" value="${m.id}"
-              ${state.enabled.includes(m.id) ? "checked" : ""} />
-            ${m.emoji} ${m.label} <span style="color:#8d84a0">(${m.status})</span>
+              ${state.enabled.includes(m.id) ? "checked" : ""}
+              ${m.required ? "disabled" : ""} />
+            ${m.emoji} ${m.label}
+            <span style="color:#8d84a0">(${m.required ? "required" : m.status})</span>
           </label>`,
         ).join("")}
       </div>
