@@ -11,4 +11,5 @@ Issues and specs live as GitHub issues on `kianacox/food-agent`, via the `gh` CL
 
 ### Domain docs
 
-Single-context: `CONTEXT.md` + `docs/adr/` at the repo root. See `docs/agents/domain.md`.
+Single-context: `CONTEXT.md` at the repo root. Decisions live in GitHub issue
+threads, not an ADR directory. See `docs/agents/domain.md`.
