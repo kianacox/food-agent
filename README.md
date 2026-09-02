@@ -26,7 +26,7 @@ the backend over HTTP, and the agent knows about neither.
 
 ### The two routes
 
-- `GET /api/household` — the diners and the kitchen's policy flags, so the page
+- `GET /api/household` — the diners and the household policy flags, so the page
   can name people and show what each of them eats.
 - `POST /api/chat` — `{ target, conversation }` in, `{ reply }` out. The target
   is who the meal is for and has no default; the conversation is the whole

@@ -49,6 +49,23 @@ describe("renderReply", () => {
     );
   });
 
+  it("leaves a list that follows the method where the agent put it", () => {
+    const html = renderReply(
+      "Method\n1. Boil it.\n- A wedge of lime\n- Chopped coriander",
+    );
+
+    // The bullets are a garnish list, not ingredients hoisted above the steps.
+    expect(html.indexOf('class="method"')).toBeLessThan(
+      html.indexOf('class="ingredients"'),
+    );
+  });
+
+  it("keeps a Serves line that has no dish above it", () => {
+    // Nothing consumed it, so dropping it would lose the one line telling the
+    // diner how many people the recipe is for.
+    expect(renderReply("Serves 4\n- 200g rice")).toContain("Serves 4");
+  });
+
   it("renders a reply that is not a recipe as plain paragraphs", () => {
     // The agent is told to refuse multi-day planning and offer what it can do,
     // so a reply with no recipe in it is a normal answer, not a broken one.

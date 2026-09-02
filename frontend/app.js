@@ -52,7 +52,7 @@ const CONSTRAINT_TEXT = {
  */
 const MODULE_REGISTRY = [
   {
-    id: "household",
+    id: "target",
     label: "Who's eating",
     emoji: "👯",
     summary: () =>
@@ -86,7 +86,7 @@ const MODULE_REGISTRY = [
       ),
   },
   {
-    id: "kitchen",
+    id: "household-policy",
     label: "Kitchen rules",
     emoji: "🥄",
     summary: () => "always on",
@@ -133,7 +133,7 @@ function toggleTarget(name) {
     );
 
   clearNotice();
-  refreshModule("household");
+  refreshModule("target");
   renderTargetChip();
 }
 
@@ -247,7 +247,10 @@ async function send(text) {
   } catch (error) {
     setThinking(false);
     // The question stays in the conversation: it is still what was asked, and
-    // the next attempt reads better with it than without it.
+    // the next attempt reads better with it than without it. (Two user turns in
+    // a row are fine — the API folds them into one.) It goes back in the
+    // composer too, so a failed send does not cost the diner what they typed.
+    el.input.value = question;
     showNotice(error.message);
   }
 }
@@ -264,7 +267,7 @@ el.scrim.addEventListener("click", () => openRail(false));
 // One control, two placements: the header summary sends you to the card that
 // actually owns the choice, opening the drawer first if it is hidden.
 el.whoButton.addEventListener("click", () => {
-  const card = el.rail.querySelector('[data-module="household"]');
+  const card = el.rail.querySelector('[data-module="target"]');
   if (!card) return;
   if (getComputedStyle(el.menu).display !== "none") openRail(true);
   card.scrollIntoView({ block: "nearest" });

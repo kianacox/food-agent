@@ -41,58 +41,72 @@ export function renderReply(text) {
     .filter(Boolean);
 
   const out = [];
-  let ingredients = [];
-  let steps = [];
   let pastMethod = false;
+  // The list being filled, if any. One open list rather than an ingredients
+  // bucket and a method bucket: buckets emptied in a fixed order, so a list of
+  // garnishes written after the steps was relabelled Ingredients and hoisted
+  // above the method it came after.
+  let list = null;
 
-  const flush = () => {
-    if (ingredients.length > 0) {
-      out.push(
-        `<p class="section">Ingredients</p><ul class="ingredients">${ingredients.join("")}</ul>`,
-      );
-      ingredients = [];
-    }
-    if (steps.length > 0) {
-      out.push(
-        `<p class="section">Method</p><ol class="method">${steps.join("")}</ol>`,
-      );
-      steps = [];
-      pastMethod = true;
-    }
+  const LISTS = {
+    ingredients: { label: "Ingredients", tag: "ul" },
+    method: { label: "Method", tag: "ol" },
   };
+
+  const closeList = () => {
+    if (!list) return;
+    const { label, tag } = LISTS[list.kind];
+    out.push(
+      `<p class="section">${label}</p><${tag} class="${list.kind}">${list.items.join("")}</${tag}>`,
+    );
+    if (list.kind === "method") pastMethod = true;
+    list = null;
+  };
+
+  const addItem = (kind, item) => {
+    if (list?.kind !== kind) closeList();
+    list ??= { kind, items: [] };
+    list.items.push(item);
+  };
+
+  // Set when a dish heading swallows the "Serves N" on the line after it, so
+  // that line is skipped there and nowhere else.
+  let servesConsumed = -1;
 
   lines.forEach((line, i) => {
     // The headings are structure, not content — the lists carry their own.
     if (isSectionHeading(line)) return;
 
     if (isBullet(line)) {
-      ingredients.push(`<li>${emphasise(line.replace(/^[-*]\s+/, ""))}</li>`);
+      addItem("ingredients", `<li>${emphasise(line.replace(/^[-*]\s+/, ""))}</li>`);
       return;
     }
     if (isStep(line)) {
-      steps.push(`<li>${emphasise(line.replace(/^\d+[.)]\s+/, ""))}</li>`);
+      addItem("method", `<li>${emphasise(line.replace(/^\d+[.)]\s+/, ""))}</li>`);
       return;
     }
 
-    flush();
+    closeList();
+
+    if (i === servesConsumed) return;
 
     // The dish is the line "Serves N" follows — the one structural landmark the
     // reply reliably has. Guessing from punctuation instead turned every short
     // sentence in a non-recipe reply into a heading.
     if (isServes(lines[i + 1] ?? "")) {
+      servesConsumed = i + 1;
       out.push(
         `<div class="dish"><h3>${emphasise(line)}</h3><span class="serves">${escapeHtml(bare(lines[i + 1]))}</span></div>`,
       );
       return;
     }
-    if (isServes(line)) return; // consumed by the dish above
 
     if (out.length === 0) out.push(`<p class="reply-lead">${emphasise(line)}</p>`);
     else if (pastMethod) out.push(`<p class="note">${emphasise(line)}</p>`);
     else out.push(`<p>${emphasise(line)}</p>`);
   });
 
-  flush();
+  closeList();
 
   return `<div class="reply">${out.join("")}</div>`;
 }

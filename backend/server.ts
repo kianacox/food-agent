@@ -9,7 +9,15 @@ import { runAgent, type Turn } from "../agent/index.ts";
 import { buildSystemPrompt } from "../agent/system-prompt.ts";
 
 const FRONTEND = join(fileURLToPath(new URL("..", import.meta.url)), "frontend");
-const PORT = Number(process.env["PORT"] ?? 3000);
+
+// Parsed rather than coerced: Number("eight") is NaN, and listen(NaN) picks a
+// random free port, so the server comes up "fine" on an address nobody knows.
+const PORT = z.coerce
+  .number()
+  .int()
+  .min(1)
+  .max(65535)
+  .parse(process.env["PORT"] ?? 3000);
 
 /**
  * The only thing the server does with the agent. Injected rather than imported
