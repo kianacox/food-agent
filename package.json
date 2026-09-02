@@ -8,6 +8,7 @@
   },
   "scripts": {
     "dev": "node src/index.ts",
+    "prototype": "node src/web-prototype/server.ts",
     "build": "tsc",
     "typecheck": "tsc --noEmit",
     "lint": "eslint .",

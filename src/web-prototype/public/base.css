@@ -1,0 +1,133 @@
+/* PROTOTYPE — reset + switcher chrome ONLY.
+   No shared layout, no shared palette: each variant brings its own so it is
+   free to disagree with the others about structure. */
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+body,
+h1,
+h2,
+h3,
+p,
+ul,
+li,
+figure {
+  margin: 0;
+  padding: 0;
+}
+
+ul {
+  list-style: none;
+}
+
+body {
+  min-height: 100vh;
+  font-family: Nunito, "Segoe UI", system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+button,
+input,
+textarea {
+  font: inherit;
+  color: inherit;
+}
+
+/* ------------------------------------------------------------------ *
+ * Switcher: intentionally cold and technical so it never reads as
+ * part of the design being judged.
+ * ------------------------------------------------------------------ */
+
+.proto-bar {
+  position: fixed;
+  bottom: 14px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 9999;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 5px;
+  border-radius: 999px;
+  background: #16121d;
+  border: 1px solid #4b4458;
+  box-shadow: 0 10px 30px rgb(0 0 0 / 45%);
+  font-family: ui-monospace, "Cascadia Mono", Consolas, monospace;
+  font-size: 12px;
+  color: #efe9f7;
+}
+
+.proto-bar button {
+  border: 0;
+  background: #2b2436;
+  color: #efe9f7;
+  border-radius: 999px;
+  padding: 6px 11px;
+  cursor: pointer;
+  line-height: 1;
+}
+
+.proto-bar button:hover {
+  background: #3d3450;
+}
+
+.proto-bar .proto-label {
+  padding: 0 10px;
+  white-space: nowrap;
+  letter-spacing: 0.02em;
+}
+
+.proto-bar .proto-label b {
+  color: #ff8ac4;
+}
+
+.proto-panel {
+  position: fixed;
+  bottom: 66px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 9999;
+  width: min(560px, calc(100vw - 28px));
+  max-height: 52vh;
+  overflow: auto;
+  padding: 14px 16px;
+  border-radius: 14px;
+  background: #16121d;
+  border: 1px solid #4b4458;
+  box-shadow: 0 14px 40px rgb(0 0 0 / 50%);
+  font-family: ui-monospace, "Cascadia Mono", Consolas, monospace;
+  font-size: 12px;
+  line-height: 1.6;
+  color: #d9d2e6;
+}
+
+.proto-panel h4 {
+  margin: 0 0 8px;
+  color: #ff8ac4;
+  font-size: 11px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.proto-panel pre {
+  margin: 0;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.proto-panel label {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  padding: 3px 0;
+  cursor: pointer;
+}
+
+.proto-panel .proto-hint {
+  margin-top: 10px;
+  color: #8d84a0;
+}
