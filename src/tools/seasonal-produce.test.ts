@@ -36,8 +36,6 @@ describe("runSeasonalProduce", () => {
     expect(answer.ok && answer.content).toContain("pumpkin");
   });
 
-  // Naming the month back is what makes a zero-based off-by-one visible in the
-  // reply rather than passing as produce for a season nobody asked about.
   it("names the month it answered for", () => {
     const said = (month: unknown) => {
       const answer = runSeasonalProduce({ month });
@@ -55,8 +53,6 @@ describe("runSeasonalProduce", () => {
     );
   });
 
-  // The failure is a value, not an exception: it has to survive all the way to
-  // the tool_result the model reads, which an exception cannot do.
   it("reports a month outside 0-11 rather than throwing", () => {
     expect(runSeasonalProduce({ month: 12 })).toEqual({
       ok: false,
@@ -74,7 +70,6 @@ describe("runSeasonalProduce", () => {
     expect(!answer.ok && answer.error).toContain("whole number");
   });
 
-  // Number("") is 0, which would answer for January rather than failing.
   it("reports an empty month rather than reading it as January", () => {
     expect(runSeasonalProduce({ month: "" }).ok).toBe(false);
     expect(runSeasonalProduce({}).ok).toBe(false);
@@ -82,8 +77,8 @@ describe("runSeasonalProduce", () => {
 });
 
 describe("seasonalProduceTool.input_schema", () => {
-  // Derived from the same schema that validates arriving arguments, so what
-  // the model is told and what it is held to are one statement.
+  // Derived from the schema that validates arriving arguments, so the model is
+  // told exactly what it is held to.
   it("states the month bounds the tool actually enforces", () => {
     expect(seasonalProduceTool.input_schema).toMatchObject({
       type: "object",
@@ -112,8 +107,6 @@ describe("runTool", () => {
     expect(result.content).toContain("September");
   });
 
-  // A failed tool is a turn the model can recover from; an exception here ends
-  // the conversation over a malformed argument.
   it("reports a bad argument to the model instead of throwing", () => {
     const result = runTool({
       id: "toolu_2",

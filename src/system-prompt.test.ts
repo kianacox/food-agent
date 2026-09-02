@@ -3,8 +3,7 @@ import type { Household } from "./household.ts";
 import { household } from "./household.ts";
 import { buildSystemPrompt } from "./system-prompt.ts";
 
-/** Pull one section's body out of a built prompt, so a test can assert on it
- * in isolation rather than on the whole string. */
+/** One section.s body, so a test can assert on it rather than the whole string. */
 function sectionOf(prompt: string, tag: string): string | null {
   const match = prompt.match(new RegExp(`<${tag}>\\n([\\s\\S]*?)\\n</${tag}>`));
   return match?.[1] ?? null;
@@ -93,8 +92,8 @@ describe("<cooking_for>", () => {
 });
 
 describe("<dietary_constraints>", () => {
-  // Tier A: a child-alone target must inherit no constraint belonging only to
-  // a diner outside the target.
+  // A child-alone target must inherit no constraint belonging only to a diner
+  // outside the target.
   it("states plainly that a diner with no constraints has none", () => {
     const body = sectionOf(
       buildSystemPrompt(household, WEDNESDAY),
@@ -134,8 +133,7 @@ describe("<dietary_constraints>", () => {
   });
 
   it("renders no swaps for an avoid_as_primary constraint", () => {
-    // A splash of milk is allowed under avoid_as_primary, so offering
-    // milk -> soy milk would be wrong even though the kitchen knows the swap.
+    // The kitchen knows the swap, but a splash of milk is allowed here.
     const body = sectionOf(buildSystemPrompt(household, KIANA), "dietary_constraints");
     expect(household.substitutions["dairy"]?.["milk"]).toBe("soy milk");
     expect(body).not.toContain("soy milk");
@@ -251,9 +249,6 @@ describe("<today>", () => {
     expect(body).toContain("Today is Wednesday 2 September 2026 (2026-09-02).");
   });
 
-  // The tool keys months from 0, so an off-by-one returns the wrong season's
-  // produce without erroring. The prompt states the number rather than leaving
-  // the model to derive it.
   it("gives the month as the zero-based number the tool takes", () => {
     const body = sectionOf(
       buildSystemPrompt(household, KIANA, SEPTEMBER),

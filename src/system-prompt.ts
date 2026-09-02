@@ -19,12 +19,10 @@ asked for something you cannot do yet — such as planning several days of meals
 say so briefly and offer what you can do instead.
 </role>`;
 
-// Its job is response shape, not substitution — the concrete swaps already
-// render in <dietary_constraints>. The worked swap uses breadcrumbs, which is
-// deliberately absent from the substitutions table, to show the model how to
-// generalise from the reason rather than look the answer up. Two disclaimers
-// carry their weight: one against anchoring on the dish, one against reading
-// this meal's gluten rule as applying to the target.
+// Teaches response shape, not substitution — the concrete swaps already render
+// in <dietary_constraints>. The worked swap uses breadcrumbs, deliberately
+// absent from the substitutions table, so the model generalises from the reason
+// rather than looking the answer up.
 const EXAMPLE = `<example>
 This shows the shape of a good answer: one line on why the meal fits, then the
 meal, then the recipe.
@@ -55,10 +53,9 @@ Ordinary breadcrumbs contain gluten and were not on the swap list, so this uses
 gluten-free breadcrumbs. The rule is to swap the ingredient, not drop the step.
 </example>`;
 
-// Byte-identical in both branches of <cooking_for>, so the safety-critical line
-// has exactly one source. Stated positively: naming the absent diner in order
-// to negate them would put the very constraint that must not apply into the
-// context window.
+// One source for a safety-critical line used in both branches of <cooking_for>.
+// Stated positively: naming the absent diner in order to negate them would put
+// the very constraint that must not apply into the context window.
 const TARGET_CLOSURE = `Apply only the dietary constraints stated in this prompt. No other diner's
 constraints apply to this meal.`;
 
@@ -73,15 +70,13 @@ function joinNames(names: string[]): string {
 }
 
 /**
- * Resolve the target to diners, in household order.
+ * Returns the target's diners in household order, so ["Wednesday", "Kiana"] and
+ * ["Kiana", "Wednesday"] produce byte-identical prompts — golden-testable, and
+ * cacheable.
  *
- * Order is normalised so ["Wednesday", "Kiana"] and ["Kiana", "Wednesday"]
- * produce byte-identical prompts — golden-testable, and cacheable.
- *
- * Throws rather than degrading: an empty target, an unknown name and a
- * duplicate are all programmer errors, and a prompt built for nobody — or one
- * that quietly drops the diner whose constraint mattered — is the worst
- * available failure on a path that exists to protect people.
+ * Throws rather than degrading: a prompt built for nobody, or one that quietly
+ * drops the diner whose constraint mattered, is the worst available failure on
+ * a path that exists to protect people.
  */
 function resolveTarget(household: Household, target: string[]): Diner[] {
   if (target.length === 0) {
@@ -107,7 +102,6 @@ function resolveTarget(household: Household, target: string[]): Diner[] {
   return household.diners.filter((diner) => target.includes(diner.name));
 }
 
-/** The union of the target's constraints, deduplicated by (type, ingredient). */
 function unionConstraints(diners: Diner[]): DietaryConstraint[] {
   const seen = new Set<string>();
   return diners
@@ -126,9 +120,8 @@ function householdPolicy(household: Household): string | null {
   if (household.minimiseUltraProcessed) {
     rules.push("Keep ultra-processed ingredients to a minimum.");
   }
-  // A false flag renders nothing, never the opposite: "seasonal is not a
-  // priority" has no action in it, and a literal model may read the negative
-  // as an instruction to avoid seasonal.
+  // A false flag renders nothing, never the opposite: a literal model may read
+  // "seasonal is not a priority" as an instruction to avoid seasonal.
   if (rules.length === 0) return null;
 
   return section(
@@ -137,10 +130,8 @@ function householdPolicy(household: Household): string | null {
   );
 }
 
-// Formatted by hand rather than through toLocaleDateString, so the rendered
-// date is byte-identical on every machine, whatever ICU data Node was built
-// with. Month names come from months.ts, the same module the seasonal produce
-// tool numbers its months by.
+// Formatted by hand rather than through toLocaleDateString, so the rendered date
+// is byte-identical on every machine, whatever ICU data Node was built with.
 const WEEKDAY_NAMES = [
   "Sunday",
   "Monday",
@@ -152,13 +143,9 @@ const WEEKDAY_NAMES = [
 ];
 
 /**
- * Today's date, and the month number the seasonal produce tool takes.
- *
- * The month number is stated outright rather than left for the model to derive.
- * A zero-based month is exactly the kind of off-by-one a model gets wrong
- * quietly, and getting it wrong fails silently: the tool answers for the wrong
- * month rather than erroring, so the model receives plausible produce for a
- * season nobody asked about.
+ * States the month number outright rather than leaving the model to derive it:
+ * a zero-based month is exactly the off-by-one a model gets wrong quietly, and
+ * the tool answers for the wrong month rather than erroring.
  *
  * Local date parts throughout — "today" is the household's day, not UTC's.
  */
@@ -185,9 +172,9 @@ function cookingFor(diners: Diner[]): string {
   const names = joinNames(diners.map((diner) => diner.name));
   const people = diners.length === 1 ? "1 person" : `${diners.length} people`;
 
-  // The "combined constraints" paragraph is false for a single diner, and
-  // telling a literal model something untrue on every single-diner call is not
-  // free — so the two cases branch rather than sharing one shape.
+  // The two cases branch rather than sharing one shape because the "combined
+  // constraints" paragraph is false for a single diner, and telling a literal
+  // model something untrue on every single-diner call is not free.
   if (diners.length === 1) {
     return section(
       "cooking_for",
@@ -213,10 +200,9 @@ ${TARGET_CLOSURE}`,
  * model to split a shared meal into one portion per diner, which is exactly
  * what a shared meal is not.
  *
- * Each type carries its own meaning here rather than in a distant guidance
- * section, so a rule cannot drift from its definition. Reasons attach to
- * substitute and avoid_as_primary, where the model must judge unlisted cases,
- * and not to exclude, where a reason only offers an edge case to argue from.
+ * Reasons attach to substitute and avoid_as_primary, where the model must judge
+ * unlisted cases, and not to exclude, where a reason only offers an edge case
+ * to argue from.
  */
 function renderConstraint(
   constraint: DietaryConstraint,
@@ -231,10 +217,9 @@ function renderConstraint(
     case "substitute": {
       const rule = `This meal must be ${ingredient}-free. Where a recipe would normally use an ingredient containing ${ingredient}, swap that ingredient for a version without it rather than dropping the ingredient or abandoning the dish — the aim is to rescue the meal, not refuse it.`;
 
-      // Swaps render only for substitute constraints, which is why
-      // substitutions are keyed by constraint ingredient: rendering the whole
-      // map would offer milk -> soy milk against an avoid_as_primary dairy
-      // constraint, where a splash of milk is explicitly allowed.
+      // Swaps render only for substitute constraints: the whole map would offer
+      // milk -> soy milk against an avoid_as_primary dairy constraint, where a
+      // splash of milk is explicitly allowed.
       const swaps = Object.entries(household.substitutions[ingredient] ?? {});
       if (swaps.length === 0) return rule;
 
@@ -255,9 +240,9 @@ function dietaryConstraints(diners: Diner[], household: Household): string {
   const constraints = unionConstraints(diners);
 
   // Deliberate exception to the omit-what-is-empty rule used everywhere else:
-  // emptiness here is a load-bearing positive fact. It is the Tier A case — a
-  // child alone must not inherit the household's gluten rule — and saying so
-  // closes the door that <role>'s household framing leaves ajar.
+  // emptiness here is a load-bearing positive fact. A child alone must not
+  // inherit the household's gluten rule, and saying so closes the door that
+  // <role>'s household framing leaves ajar.
   if (constraints.length === 0) {
     return section(
       "dietary_constraints",
@@ -274,11 +259,12 @@ function dietaryConstraints(diners: Diner[], household: Household): string {
 }
 
 /**
- * Soft, per-diner, grouped by diner. safeFoods means "food this diner reliably
- * eats" and is meaningless detached from the person — merged across a shared
- * meal it would put cheese on a list for a meal that avoids dairy as a
- * centrepiece. Empty entries are omitted: a stated-empty list is an invitation
- * for the model to remark on it.
+ * Grouped by diner, because safeFoods means "food this diner reliably eats" and
+ * is meaningless detached from the person — merged across a shared meal it
+ * would put cheese on a list for a meal that avoids dairy as a centrepiece.
+ *
+ * Empty entries are omitted: a stated-empty list invites the model to remark
+ * on it.
  */
 function preferences(diners: Diner[]): string | null {
   const blocks = diners
@@ -310,24 +296,15 @@ ${blocks.join("\n\n")}`,
 }
 
 /**
- * Build the system prompt for one meal.
+ * `target` is who the meal is *for*, and it has no default. Any default would
+ * be a guess about who is eating, wrong exactly where it is most expensive: a
+ * builder that quietly falls back to the whole household looks correct right up
+ * until someone asks for a meal for the child alone. Taking it from the caller
+ * is what keeps "no constraint belonging only to a diner outside the target" a
+ * code-guaranteed invariant rather than a model behaviour.
  *
- * `target` is who the meal is *for*, and it is required — there is no default.
- * Any default would be a guess about who is eating, and it would be wrong
- * exactly where it is most expensive: a builder that quietly falls back to the
- * whole household looks correct right up until someone asks for a meal for the
- * child alone, and then silently applies an absent diner's rules.
- *
- * `now` defaults to the current date. Unlike `target`, a default here guesses
- * nothing: "today" has exactly one correct answer, and the failure a missing
- * target invites — silently applying an absent diner's rules — has no
- * counterpart. It stays a parameter so the builder is pure given one, and so a
- * test can pin a date.
- *
- * Pure by design. The target is supplied by the caller and never inferred by
- * the model — that is what keeps "a meal applies no constraint belonging only
- * to a diner outside the target" a code-guaranteed invariant rather than a
- * model behaviour.
+ * `now` defaults, because "today" has exactly one correct answer. It stays a
+ * parameter so a test can pin a date.
  */
 export function buildSystemPrompt(
   household: Household,
@@ -337,8 +314,8 @@ export function buildSystemPrompt(
   const diners = resolveTarget(household, target);
 
   // Ordered by how often a section changes: never, then daily, then per meal.
-  // The fixed sections stay a byte-identical cacheable prefix, and the
-  // target-varying sections sit last, where the model weights them most.
+  // That keeps the fixed sections a byte-identical cacheable prefix and puts
+  // the target-varying ones last, where the model weights them most.
   return [
     ROLE,
     householdPolicy(household),
