@@ -1,4 +1,4 @@
-import type { Household } from "./household.js";
+import type { Household } from "./household.ts";
 
 type Diner = Household["diners"][number];
 type DietaryConstraint = Diner["constraints"][number];

@@ -1,6 +1,6 @@
 import { describe, it, expect, vi } from "vitest";
 import type { Anthropic } from "@anthropic-ai/sdk";
-import { runAgent, MAX_TURNS } from "./index.js";
+import { runAgent, MAX_TURNS } from "./index.ts";
 
 function fakeClient(create: ReturnType<typeof vi.fn>): Anthropic {
   return { messages: { create } } as unknown as Anthropic;

@@ -1,7 +1,7 @@
 import "dotenv/config";
 import Anthropic from "@anthropic-ai/sdk";
-import { household } from "./household.js";
-import { buildSystemPrompt } from "./system-prompt.js";
+import { household } from "./household.ts";
+import { buildSystemPrompt } from "./system-prompt.ts";
 
 export const MAX_TURNS = 10;
 

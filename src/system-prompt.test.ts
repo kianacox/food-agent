@@ -1,7 +1,7 @@
 import { describe, it, expect } from "vitest";
-import type { Household } from "./household.js";
-import { household } from "./household.js";
-import { buildSystemPrompt } from "./system-prompt.js";
+import type { Household } from "./household.ts";
+import { household } from "./household.ts";
+import { buildSystemPrompt } from "./system-prompt.ts";
 
 /** Pull one section's body out of a built prompt, so a test can assert on it
  * in isolation rather than on the whole string. */
