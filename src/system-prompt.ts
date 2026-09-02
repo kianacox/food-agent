@@ -1,4 +1,5 @@
 import type { Household } from "./household.ts";
+import { FIRST_MONTH, LAST_MONTH, MONTH_NAMES } from "./months.ts";
 
 type Diner = Household["diners"][number];
 type DietaryConstraint = Diner["constraints"][number];
@@ -133,6 +134,50 @@ function householdPolicy(household: Household): string | null {
   return section(
     "household_policy",
     `These apply to every meal, whoever it is for.\n\n${rules.join("\n")}`,
+  );
+}
+
+// Formatted by hand rather than through toLocaleDateString, so the rendered
+// date is byte-identical on every machine, whatever ICU data Node was built
+// with. Month names come from months.ts, the same module the seasonal produce
+// tool numbers its months by.
+const WEEKDAY_NAMES = [
+  "Sunday",
+  "Monday",
+  "Tuesday",
+  "Wednesday",
+  "Thursday",
+  "Friday",
+  "Saturday",
+];
+
+/**
+ * Today's date, and the month number the seasonal produce tool takes.
+ *
+ * The month number is stated outright rather than left for the model to derive.
+ * A zero-based month is exactly the kind of off-by-one a model gets wrong
+ * quietly, and getting it wrong fails silently: the tool answers for the wrong
+ * month rather than erroring, so the model receives plausible produce for a
+ * season nobody asked about.
+ *
+ * Local date parts throughout — "today" is the household's day, not UTC's.
+ */
+function today(now: Date): string {
+  const month = now.getMonth();
+  const pad = (n: number) => String(n).padStart(2, "0");
+  const iso = `${now.getFullYear()}-${pad(month + 1)}-${pad(now.getDate())}`;
+
+  return section(
+    "today",
+    `Today is ${WEEKDAY_NAMES[now.getDay()]} ${now.getDate()} ${MONTH_NAMES[month]} ${now.getFullYear()} (${iso}).
+
+Use this for anything that depends on the date — "tonight", "this weekend",
+what is in season now.
+
+Months are numbered from ${FIRST_MONTH} for January to ${LAST_MONTH} for December. This month is ${month}.
+Pass that number as the month argument to check_seasonal_produce — the number
+itself, not the month's name. For any other month, count from January as
+${FIRST_MONTH} rather than guessing.`,
   );
 }
 
@@ -273,6 +318,12 @@ ${blocks.join("\n\n")}`,
  * whole household looks correct right up until someone asks for a meal for the
  * child alone, and then silently applies an absent diner's rules.
  *
+ * `now` defaults to the current date. Unlike `target`, a default here guesses
+ * nothing: "today" has exactly one correct answer, and the failure a missing
+ * target invites — silently applying an absent diner's rules — has no
+ * counterpart. It stays a parameter so the builder is pure given one, and so a
+ * test can pin a date.
+ *
  * Pure by design. The target is supplied by the caller and never inferred by
  * the model — that is what keeps "a meal applies no constraint belonging only
  * to a diner outside the target" a code-guaranteed invariant rather than a
@@ -281,15 +332,18 @@ ${blocks.join("\n\n")}`,
 export function buildSystemPrompt(
   household: Household,
   target: string[],
+  now: Date = new Date(),
 ): string {
   const diners = resolveTarget(household, target);
 
-  // Fixed sections first (a stable cacheable prefix), target-varying sections
-  // last, where the model weights them most.
+  // Ordered by how often a section changes: never, then daily, then per meal.
+  // The fixed sections stay a byte-identical cacheable prefix, and the
+  // target-varying sections sit last, where the model weights them most.
   return [
     ROLE,
     householdPolicy(household),
     EXAMPLE,
+    today(now),
     cookingFor(diners),
     dietaryConstraints(diners, household),
     preferences(diners),
