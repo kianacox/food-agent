@@ -19,11 +19,10 @@ const Diner = z
 export const HouseholdSchema = z
   .object({
     diners: z.array(Diner),
-    // Household policy: applies to every meal, whoever it is for.
     preferSeasonal: z.boolean(),
     minimiseUltraProcessed: z.boolean(),
-    // Kitchen knowledge, keyed by the constraint ingredient each swap serves, so
-    // the prompt builder can render only the swaps a target actually needs.
+    // Keyed by the constraint ingredient each swap serves, so the prompt builder
+    // renders only the swaps a target actually needs.
     substitutions: z.record(z.string(), z.record(z.string(), z.string())),
   })
   .strict()
@@ -35,7 +34,6 @@ export const HouseholdSchema = z
 
 export type Household = z.infer<typeof HouseholdSchema>;
 
-// hand edited household info
 export const household: Household = {
   diners: [
     {

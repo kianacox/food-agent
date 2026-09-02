@@ -2,11 +2,9 @@
  * Months are numbered 0 (January) to 11 (December), matching Date#getMonth and
  * the keys of seasonal-produce.json.
  *
- * This lives in its own module because two places have to agree on it: the
- * system prompt tells the model what number to pass, and the seasonal produce
- * tool looks the answer up by that number. If those two ever disagreed the
- * failure would be silent — produce for the wrong month, not an error — so the
- * convention gets exactly one home.
+ * One home for the convention, because the system prompt and the seasonal
+ * produce tool have to agree on it and a disagreement would fail silently —
+ * produce for the wrong month, not an error.
  */
 export const MONTH_NAMES = [
   "January",

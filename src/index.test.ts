@@ -60,8 +60,6 @@ describe("runAgent", () => {
     expect(reply).toBe("Leeks, then.");
     expect(create).toHaveBeenCalledTimes(2);
 
-    // The result must come back in its own user turn, tied to the call by id —
-    // the model says nothing else until every tool_use block is answered.
     const secondTurn = create.mock.calls[1][0];
     expect(secondTurn.messages.at(-1)).toEqual({
       role: "user",
@@ -99,9 +97,6 @@ describe("runAgent", () => {
     });
   });
 
-  // The recovery path end to end: a month the tool cannot read comes back as
-  // an error result, and the model gets another turn to correct it rather than
-  // the conversation ending on a malformed argument.
   it("hands a bad argument back to the model, which retries and answers", async () => {
     const create = vi
       .fn()
@@ -142,8 +137,6 @@ describe("runAgent", () => {
     // an earlier call what its last message was.
     const transcript = create.mock.calls[2][0].messages;
 
-    // The rejected call is answered with the reason, flagged so the model
-    // reads it as a failure rather than as produce.
     expect(transcript[2]).toEqual({
       role: "user",
       content: [
@@ -156,7 +149,6 @@ describe("runAgent", () => {
       ],
     });
 
-    // The corrected call is answered normally.
     expect(transcript[4]).toEqual({
       role: "user",
       content: [
