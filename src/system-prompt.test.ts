@@ -10,6 +10,10 @@ function sectionOf(prompt: string, tag: string): string | null {
   return match?.[1] ?? null;
 }
 
+// Pinned so prompts built by these tests are byte-stable whatever day they run
+// on. 8 is September — the month number the seasonal produce tool takes.
+const SEPTEMBER = new Date(2026, 8, 2);
+
 const KIANA = ["Kiana"];
 const WEDNESDAY = ["Wednesday"];
 const BOTH = ["Kiana", "Wednesday"];
@@ -43,6 +47,7 @@ describe("buildSystemPrompt — section order", () => {
       "<role>",
       "<household_policy>",
       "<example>",
+      "<today>",
       "<cooking_for>",
       "<dietary_constraints>",
       "<preferences>",
@@ -56,8 +61,8 @@ describe("buildSystemPrompt — section order", () => {
     const prefixTo = (prompt: string) =>
       prompt.slice(0, prompt.indexOf("<cooking_for>"));
 
-    expect(prefixTo(buildSystemPrompt(household, KIANA))).toBe(
-      prefixTo(buildSystemPrompt(household, WEDNESDAY)),
+    expect(prefixTo(buildSystemPrompt(household, KIANA, SEPTEMBER))).toBe(
+      prefixTo(buildSystemPrompt(household, WEDNESDAY, SEPTEMBER)),
     );
   });
 });
@@ -233,6 +238,60 @@ describe("<example>", () => {
     expect(body).toContain("gluten-free breadcrumbs");
     expect(Object.keys(household.substitutions["gluten"] ?? {})).not.toContain(
       "breadcrumbs",
+    );
+  });
+});
+
+describe("<today>", () => {
+  it("states the date in full", () => {
+    const body = sectionOf(
+      buildSystemPrompt(household, KIANA, SEPTEMBER),
+      "today",
+    );
+    expect(body).toContain("Today is Wednesday 2 September 2026 (2026-09-02).");
+  });
+
+  // The tool keys months from 0, so an off-by-one returns the wrong season's
+  // produce without erroring. The prompt states the number rather than leaving
+  // the model to derive it.
+  it("gives the month as the zero-based number the tool takes", () => {
+    const body = sectionOf(
+      buildSystemPrompt(household, KIANA, SEPTEMBER),
+      "today",
+    );
+    expect(body).toContain("This month is 8.");
+    expect(body).toContain("Pass that number as the month argument");
+    expect(body).toContain("check_seasonal_produce");
+  });
+
+  it("numbers January 0 and December 11", () => {
+    const january = sectionOf(
+      buildSystemPrompt(household, KIANA, new Date(2026, 0, 15)),
+      "today",
+    );
+    const december = sectionOf(
+      buildSystemPrompt(household, KIANA, new Date(2026, 11, 15)),
+      "today",
+    );
+    expect(january).toContain("This month is 0.");
+    expect(december).toContain("This month is 11.");
+  });
+
+  it("reads the clock when no date is given", () => {
+    const now = new Date();
+    expect(sectionOf(buildSystemPrompt(household, KIANA), "today")).toBe(
+      sectionOf(buildSystemPrompt(household, KIANA, now), "today"),
+    );
+  });
+
+  // The date changes daily; the sections before it never do. Keeping it after
+  // <example> is what stops a new day invalidating the cacheable prefix.
+  it("leaves the fixed prefix byte-identical across dates", () => {
+    const prefixTo = (prompt: string) =>
+      prompt.slice(0, prompt.indexOf("<today>"));
+
+    expect(prefixTo(buildSystemPrompt(household, KIANA, SEPTEMBER))).toBe(
+      prefixTo(buildSystemPrompt(household, KIANA, new Date(2026, 0, 15))),
     );
   });
 });
