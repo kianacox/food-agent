@@ -16,12 +16,9 @@ const Diner = z
   })
   .strict();
 
-export const ProfileSchema = z
+export const HouseholdSchema = z
   .object({
     diners: z.array(Diner),
-    // The diner the agent is talking to. Distinct from the target of a meal:
-    // "cook me dinner" resolves to this diner, "cook for Wednesday" does not.
-    self: z.string(),
     // Household policy: applies to every meal, whoever it is for.
     preferSeasonal: z.boolean(),
     minimiseUltraProcessed: z.boolean(),
@@ -32,18 +29,14 @@ export const ProfileSchema = z
   .strict()
   // Diners are targeted by name, so a duplicate name makes a target ambiguous.
   .refine(
-    (p) => new Set(p.diners.map((d) => d.name)).size === p.diners.length,
+    (h) => new Set(h.diners.map((d) => d.name)).size === h.diners.length,
     { message: "diner names must be unique", path: ["diners"] },
-  )
-  .refine((p) => p.diners.some((d) => d.name === p.self), {
-    message: "self must name a diner in the household",
-    path: ["self"],
-  });
+  );
 
-export type Profile = z.infer<typeof ProfileSchema>;
+export type Household = z.infer<typeof HouseholdSchema>;
 
-// hand edited user profile info
-export const profile: Profile = {
+// hand edited household info
+export const household: Household = {
   diners: [
     {
       name: "Kiana",
@@ -69,7 +62,6 @@ export const profile: Profile = {
       ],
     },
   ],
-  self: "Kiana",
   preferSeasonal: true,
   minimiseUltraProcessed: true,
   substitutions: {

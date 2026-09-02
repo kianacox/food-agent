@@ -1,19 +1,18 @@
 import { describe, it, expect } from "vitest";
-import { ProfileSchema, profile } from "./profile.js";
+import { HouseholdSchema, household } from "./household.js";
 
 const valid = {
   diners: [
     { name: "Test", constraints: [], dislikes: [], safeFoods: [] },
   ],
-  self: "Test",
   preferSeasonal: true,
   minimiseUltraProcessed: true,
   substitutions: {},
 };
 
-describe("profile", () => {
-  it("accepts the hand-edited profile", () => {
-    expect(ProfileSchema.safeParse(profile).success).toBe(true);
+describe("household", () => {
+  it("accepts the hand-edited household", () => {
+    expect(HouseholdSchema.safeParse(household).success).toBe(true);
   });
 
   it("rejects an unknown constraint type", () => {
@@ -28,11 +27,11 @@ describe("profile", () => {
         },
       ],
     };
-    expect(ProfileSchema.safeParse(bad).success).toBe(false);
+    expect(HouseholdSchema.safeParse(bad).success).toBe(false);
   });
 
   it("rejects unknown keys (strict)", () => {
-    expect(ProfileSchema.safeParse({ ...valid, extra: true }).success).toBe(
+    expect(HouseholdSchema.safeParse({ ...valid, extra: true }).success).toBe(
       false,
     );
   });
@@ -50,7 +49,15 @@ describe("profile", () => {
         },
       ],
     };
-    expect(ProfileSchema.safeParse(bad).success).toBe(false);
+    expect(HouseholdSchema.safeParse(bad).success).toBe(false);
+  });
+
+  // The meal's target is chosen by the caller, so the household stores no
+  // pointer to whoever is talking to the agent.
+  it("rejects a self pointer on the household", () => {
+    expect(
+      HouseholdSchema.safeParse({ ...valid, self: "Test" }).success,
+    ).toBe(false);
   });
 
   it("rejects per-diner household policy", () => {
@@ -66,7 +73,7 @@ describe("profile", () => {
         },
       ],
     };
-    expect(ProfileSchema.safeParse(bad).success).toBe(false);
+    expect(HouseholdSchema.safeParse(bad).success).toBe(false);
   });
 
   it("rejects duplicate diner names", () => {
@@ -77,18 +84,12 @@ describe("profile", () => {
         { name: "Test", constraints: [], dislikes: [], safeFoods: [] },
       ],
     };
-    expect(ProfileSchema.safeParse(bad).success).toBe(false);
-  });
-
-  it("rejects a self that names no diner", () => {
-    expect(
-      ProfileSchema.safeParse({ ...valid, self: "Nobody" }).success,
-    ).toBe(false);
+    expect(HouseholdSchema.safeParse(bad).success).toBe(false);
   });
 
   it("keys substitutions by the constraint ingredient they serve", () => {
-    expect(Object.keys(profile.substitutions)).toContain("gluten");
-    expect(profile.substitutions["gluten"]?.["pasta"]).toBe(
+    expect(Object.keys(household.substitutions)).toContain("gluten");
+    expect(household.substitutions["gluten"]?.["pasta"]).toBe(
       "gluten-free pasta",
     );
   });
