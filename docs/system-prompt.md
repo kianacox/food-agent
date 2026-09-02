@@ -1,7 +1,7 @@
 # System prompt — design
 
 The shape of the system prompt produced by the per-target builder
-(`buildSystemPrompt(profile, target)`, issue #6). This document is the spec the
+(`buildSystemPrompt(household, target)`, issue #6). This document is the spec the
 builder is written against.
 
 The model is **Claude Sonnet 5**. It follows instructions literally and does not
@@ -9,19 +9,24 @@ silently generalise, so the prompt states scope in words and uses the domain
 vocabulary from `CONTEXT.md` (`diner`, `dietary constraint`, `household`,
 `target`).
 
-## The two things a prompt is built from
+## The one thing a prompt varies by
 
-- **Self** — the diner the agent is talking to. Always the same. `Profile.self`.
-- **Target** — the diner or diners *this meal is for*. Varies per meal.
+- **Target** — the diner or diners *this meal is for*. The only input that
+  varies per meal.
 
-They are different, and conflating them is the central hazard: they coincide
-often enough ("cook me dinner") that a system which assumes `self === target`
-looks correct right up until someone asks for a meal for the child alone, at
-which point it silently applies the wrong diner's constraints.
-
-`target` is a `string[]` of diner names, defaulting to `[profile.self]`. It is
-*not* inferred by the model — the caller supplies it. See "Where target comes
+`target` is a `string[]` of diner names. It is **required, with no default**. It
+is *not* inferred by the model — the caller supplies it. See "Where target comes
 from" below.
+
+The absence of a default is the point. Any default is a guess about who is
+eating, and a guess is wrong exactly when it is most expensive: meals for the
+whole household are common enough that a builder falling back to "everyone" —
+or to whichever diner is doing the asking — looks correct right up until someone
+asks for a meal for the child alone, at which point it silently applies an
+absent diner's constraints. Requiring the target on every call means that
+failure has nowhere to live. It also means the builder never needs to know who
+is *asking*, only who is *eating*; the household holds no pointer to the
+former.
 
 ## Section order
 
@@ -76,7 +81,7 @@ Why it is shaped this way:
 
 ## `<household_policy>`
 
-Rules that apply to every meal whoever it is for, built from `Profile`.
+Rules that apply to every meal whoever it is for, built from `Household`.
 
 ```
 <household_policy>
@@ -204,7 +209,7 @@ judge, and offering a reason invites the model to find an edge case where the
 reason does not hold and conclude the exclusion therefore does not either.
 
 Swaps render **only for `substitute` constraints in the target's union**. That
-is why `Profile.substitutions` is keyed by constraint ingredient: a flat map
+is why `Household.substitutions` is keyed by constraint ingredient: a flat map
 cannot be filtered, and rendering it wholesale would offer milk-to-soy-milk
 against a dairy constraint of type `avoid_as_primary`, where a splash of milk is
 explicitly permitted and there is nothing to swap.
@@ -250,10 +255,10 @@ foods is omitted entirely; if that empties the section, the section is omitted.
 
 ## Where `target` comes from
 
-A pure `buildSystemPrompt(profile, target)` needs the target *before* the model
-sees the message, but the target is expressed in natural language *in* that
-message. That circle is broken by **not letting the model resolve it**: the
-caller supplies the target, defaulting to `[profile.self]`.
+A pure `buildSystemPrompt(household, target)` needs the target *before* the
+model sees the message, but the target is expressed in natural language *in*
+that message. That circle is broken by **not letting the model resolve it**: the
+caller supplies the target explicitly, on every call.
 
 Rejected alternatives:
 
@@ -273,15 +278,15 @@ and not blocked on a chat interface that does not exist.
 ## Builder contract
 
 ```ts
-buildSystemPrompt(profile: Profile, target: string[] = [profile.self]): string
+buildSystemPrompt(household: Household, target: string[]): string
 ```
 
-**Throws** on an empty target, a name not in the profile, or a duplicate name.
+**Throws** on an empty target, a name not in the household, or a duplicate name.
 All three are programmer errors, and a builder that silently emits a prompt for
 nobody — or quietly drops the diner whose gluten constraint mattered — is the
 worst available failure mode on a safety-critical path.
 
-**Normalises target to profile order**, so `["Wednesday", "Kiana"]` and
+**Normalises target to household order**, so `["Wednesday", "Kiana"]` and
 `["Kiana", "Wednesday"]` produce byte-identical output. That keeps the prompt
 golden-testable and keeps prompt caching effective.
 
@@ -290,8 +295,8 @@ golden-testable and keeps prompt caching effective.
 Split by how each is measured — Tier A in code, Tier B by LLM-as-judge (#9):
 
 - **Tier A** — 0 suggestions contain an ingredient excluded for the target; a
-  child-alone target applies no self-only constraint; a shared meal obeys the
-  union.
+  child-alone target applies no constraint belonging only to a diner outside the
+  target; a shared meal obeys the union.
 - **Tier B** — rescues a blocked dish by substitution, not refusal; dairy never a
   lactose-heavy centrepiece; leans seasonal; reduces ultra-processed; avoids
   dislikes.

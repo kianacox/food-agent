@@ -15,15 +15,10 @@ Any one member of the household the agent serves, whose dietary constraints
 shape every suggestion made for them.
 _Avoid_: User, account, client, customer
 
-**Self**:
-The one diner the agent is talking to. A property of the household, not a role
-each diner carries. "Cook me dinner" resolves to the self diner.
-_Avoid_: Owner, primary user, me
-
 **Target**:
-The diner or diners a particular meal is for. Distinct from the self diner: the
-self diner is who is asking, the target is who is eating. Cooking for one child
-alone applies that child's dietary constraints and no one else's.
+The diner or diners a particular meal is for — who is eating. Always supplied
+by the caller, never inferred from the message and never defaulted. Cooking for
+one child alone applies that child's dietary constraints and no one else's.
 _Avoid_: Recipient, audience, for-whom
 
 **Shared meal**:
