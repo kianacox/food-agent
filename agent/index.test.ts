@@ -1,10 +1,13 @@
 import { describe, it, expect, vi } from "vitest";
 import type { Anthropic } from "@anthropic-ai/sdk";
-import { runAgent, MAX_TURNS } from "./index.ts";
+import { runAgent, MAX_TURNS, type Turn } from "./index.ts";
 
 function fakeClient(create: ReturnType<typeof vi.fn>): Anthropic {
   return { messages: { create } } as unknown as Anthropic;
 }
+
+/** A one-question conversation — what most of these tests need. */
+const ask = (text: string): Turn[] => [{ role: "user", content: text }];
 
 describe("runAgent", () => {
   it("returns the model response when it stops without a tool call", async () => {
@@ -15,7 +18,7 @@ describe("runAgent", () => {
     const client = fakeClient(create);
     const reply = await runAgent(
       client,
-      "How do I roast a chicken?",
+      ask("How do I roast a chicken?"),
       "<role>test</role>",
     );
 
@@ -29,7 +32,7 @@ describe("runAgent", () => {
       content: [{ type: "text", text: "ok" }],
     });
     const client = fakeClient(create);
-    await runAgent(client, "Dinner?", "<role>the system prompt</role>");
+    await runAgent(client, ask("Dinner?"), "<role>the system prompt</role>");
 
     expect(create).toHaveBeenCalledWith(
       expect.objectContaining({ system: "<role>the system prompt</role>" }),
@@ -55,7 +58,7 @@ describe("runAgent", () => {
         content: [{ type: "text", text: "Leeks, then." }],
       });
 
-    const reply = await runAgent(fakeClient(create), "Dinner?", "<role>x</role>");
+    const reply = await runAgent(fakeClient(create), ask("Dinner?"), "<role>x</role>");
 
     expect(reply).toBe("Leeks, then.");
     expect(create).toHaveBeenCalledTimes(2);
@@ -88,7 +91,7 @@ describe("runAgent", () => {
         content: [{ type: "text", text: "ok" }],
       });
 
-    await runAgent(fakeClient(create), "Dinner?", "<role>x</role>");
+    await runAgent(fakeClient(create), ask("Dinner?"), "<role>x</role>");
 
     const secondTurn = create.mock.calls[1][0];
     expect(secondTurn.messages.at(-2)).toEqual({
@@ -127,7 +130,7 @@ describe("runAgent", () => {
         content: [{ type: "text", text: "Blackberries, then." }],
       });
 
-    const reply = await runAgent(fakeClient(create), "Dinner?", "<role>x</role>");
+    const reply = await runAgent(fakeClient(create), ask("Dinner?"), "<role>x</role>");
 
     expect(reply).toBe("Blackberries, then.");
     expect(create).toHaveBeenCalledTimes(3);
@@ -177,11 +180,78 @@ describe("runAgent", () => {
     const client = fakeClient(create);
     const reply = await runAgent(
       client,
-      "Loop forever and ever and ever",
+      ask("Loop forever and ever and ever"),
       "<role>test</role>",
     );
 
     expect(reply).toBe("I couldn't complete that — please rephrase.");
     expect(create).toHaveBeenCalledTimes(MAX_TURNS);
+  });
+
+  it("sends every prior turn, so a follow-up can refer back", async () => {
+    const create = vi.fn().mockResolvedValue({
+      stop_reason: "end_turn",
+      content: [{ type: "text", text: "Rice noodles, then." }],
+    });
+
+    await runAgent(
+      fakeClient(create),
+      [
+        { role: "user", content: "What's for lunch?" },
+        { role: "assistant", content: "Courgette risotto." },
+        { role: "user", content: "Something faster?" },
+      ],
+      "<role>x</role>",
+    );
+
+    expect(create.mock.calls[0][0].messages).toEqual([
+      { role: "user", content: "What's for lunch?" },
+      { role: "assistant", content: "Courgette risotto." },
+      { role: "user", content: "Something faster?" },
+    ]);
+  });
+
+  it("leaves the caller's conversation untouched", async () => {
+    const create = vi.fn().mockResolvedValue({
+      stop_reason: "tool_use",
+      content: [
+        {
+          type: "tool_use",
+          id: "t1",
+          name: "check_seasonal_produce",
+          input: { month: 8 },
+        },
+      ],
+    });
+    const conversation: Turn[] = [{ role: "user", content: "Dinner?" }];
+
+    await runAgent(fakeClient(create), conversation, "<role>x</role>");
+
+    expect(conversation).toEqual([{ role: "user", content: "Dinner?" }]);
+  });
+
+  it("refuses a conversation with nothing to answer", async () => {
+    const create = vi.fn();
+
+    await expect(runAgent(fakeClient(create), [], "<role>x</role>")).rejects.toThrow(
+      /at least one/,
+    );
+    expect(create).not.toHaveBeenCalled();
+  });
+
+  it("refuses a conversation whose last turn is not the diner's", async () => {
+    const create = vi.fn();
+
+    await expect(
+      runAgent(
+        fakeClient(create),
+        [
+          { role: "user", content: "Dinner?" },
+          { role: "assistant", content: "Risotto." },
+        ],
+        "<role>x</role>",
+      ),
+    ).rejects.toThrow(/must end with/);
+    expect(create).not.toHaveBeenCalled();
   });
 });

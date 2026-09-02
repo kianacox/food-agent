@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>food agent</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&family=Nunito:wght@400;700;900&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="/styles.css" />
+  </head>
+  <body>
+    <div class="app" data-rail="shut">
+      <div class="scrim"></div>
+
+      <aside class="rail">
+        <div class="brand"><span>🍒</span><span>food agent</span></div>
+        <!-- Filled from MODULE_REGISTRY once the household has loaded. -->
+        <div class="rail-modules"></div>
+      </aside>
+
+      <main class="chat">
+        <div class="chat-head">
+          <button class="menu" type="button" aria-label="Open the kitchen">
+            🍒
+          </button>
+          <h1>What are we making? ✨</h1>
+          <button class="who" type="button">
+            <small>for</small><b></b><span>change</span>
+          </button>
+        </div>
+
+        <p class="notice" role="status" hidden></p>
+
+        <div class="stream">
+          <!-- The greeting is the page talking, not the agent: it is never sent
+               to the API, which requires the conversation to open with the
+               diner's own message. -->
+          <article class="msg" data-from="agent">
+            <div class="face">🍳</div>
+            <div class="said">
+              <p>
+                Hiii! Tell me who's eating and what you fancy, and I'll find
+                something that works for all of you. ✨
+              </p>
+            </div>
+          </article>
+        </div>
+
+        <form class="composer">
+          <input
+            name="message"
+            autocomplete="off"
+            placeholder="ask me anything, bestie…"
+          />
+          <button type="submit">send 💖</button>
+        </form>
+      </main>
+    </div>
+
+    <script type="module" src="/app.js"></script>
+  </body>
+</html>

@@ -7,4 +7,18 @@ export default tseslint.config(
   },
   js.configs.recommended,
   ...tseslint.configs.recommended,
+  {
+    // The frontend runs in the browser, not in node.
+    files: ["frontend/**/*.js"],
+    languageOptions: {
+      globals: {
+        document: "readonly",
+        window: "readonly",
+        fetch: "readonly",
+        getComputedStyle: "readonly",
+        requestAnimationFrame: "readonly",
+        console: "readonly",
+      },
+    },
+  },
 );
