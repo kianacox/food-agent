@@ -1,12 +1,17 @@
-// The whole browser side of the food agent. It holds the conversation and who
-// the meal is for, and it holds nothing else: every decision about what to cook
-// belongs to the agent behind /api/chat.
+// The browser side: it holds the conversation and who the meal is for, and
+// nothing else. Every decision about what to cook belongs to the agent.
 //
-// No framework, on purpose. The only things that change after load are the
-// stream (append-only), one card in the rail, and the notice line — so each is
-// updated in place. A full re-render would cost the composer its focus and
-// caret on every keystroke, which is the usual reason to reach for one.
+// No framework, on purpose. Only the stream, one rail card and the notice line
+// change after load, so each is updated in place — a full re-render would cost
+// the composer its focus and caret on every keystroke.
 import { renderReply, escapeHtml } from "./reply.js";
+import { readResponse } from "./api.js";
+import {
+  withQuestion,
+  withReply,
+  withoutPendingQuestion,
+  isUsableReply,
+} from "./conversation.js";
 
 const el = {
   app: document.querySelector(".app"),
@@ -24,31 +29,27 @@ const el = {
 
 const state = {
   household: null,
-  /** Who the meal is for. Never empty — buildSystemPrompt refuses an empty target. */
   target: [],
-  /**
-   * The conversation as the API takes it: user and assistant turns, oldest
-   * first, sent whole on every request. The server keeps no session, so this
-   * array is the only memory the conversation has — a reload starts afresh.
-   */
+  /** Sent whole on every request: this array is the conversation's only memory. */
   conversation: [],
   sending: false,
 };
 
-// How each constraint type reads to a person. The wording follows the domain:
-// substitute rescues the dish, avoid_as_primary is about the main role only.
 const CONSTRAINT_TEXT = {
   exclude: (ingredient) => `no ${ingredient} at all`,
   substitute: (ingredient) => `${ingredient}-free, by swapping not dropping`,
   avoid_as_primary: (ingredient) => `${ingredient} never the main event`,
 };
 
+// A fourth kind added to the household names its ingredient rather than
+// throwing, which would take the whole rail down with it.
+const describeConstraint = ({ type, ingredient }) =>
+  CONSTRAINT_TEXT[type]?.(ingredient) ?? `${ingredient}: ask the kitchen`;
+
 /**
  * The rail renders whatever is in here and knows nothing about any particular
  * module, so a surface that does not exist yet — a pantry, a shopping list — is
  * one more entry rather than a change to the layout.
- *
- * A module supplies `body()`, and `wire(el)` if it has behaviour of its own.
  */
 const MODULE_REGISTRY = [
   {
@@ -65,7 +66,7 @@ const MODULE_REGISTRY = [
           .map((diner) => {
             const on = state.target.includes(diner.name);
             const rules = diner.constraints
-              .map((c) => CONSTRAINT_TEXT[c.type](c.ingredient))
+              .map(describeConstraint)
               .join(" · ");
             return `
               <button class="mod-diner" type="button" data-diner="${escapeHtml(diner.name)}" aria-pressed="${on}">
@@ -90,9 +91,8 @@ const MODULE_REGISTRY = [
     label: "Kitchen rules",
     emoji: "🥄",
     summary: () => "always on",
-    // The household policy flags — the real reason replies talk about what is
-    // in season. What is in season is not shown: that is a tool the model calls
-    // mid-loop, not something this page can ask for.
+    // What is in season is not shown: that is a tool the model calls mid-loop,
+    // not something this page can ask for.
     body: () => `
       <ul class="mod-rules">
         ${[
@@ -111,9 +111,7 @@ const MODULE_REGISTRY = [
 // --- the target ------------------------------------------------------------
 
 /**
- * Add or remove a diner from the target.
- *
- * Refuses to remove the last one: the agent cannot be asked for a meal for
+ * Refuses to remove the last diner: the agent cannot be asked for a meal for
  * nobody, so it is a state this page must not be able to reach.
  */
 function toggleTarget(name) {
@@ -155,7 +153,6 @@ function renderRail() {
       </section>`,
   ).join("");
 
-  // Each module attaches its own behaviour to its own card.
   MODULE_REGISTRY.forEach((module) =>
     module.wire?.(
       el.rail.querySelector(`[data-module="${module.id}"] .card-body`),
@@ -163,7 +160,6 @@ function renderRail() {
   );
 }
 
-/** Re-renders one card, leaving the rest of the rail alone. */
 function refreshModule(id) {
   const module = MODULE_REGISTRY.find((m) => m.id === id);
   const card = el.rail.querySelector(`[data-module="${id}"]`);
@@ -177,19 +173,21 @@ function refreshModule(id) {
 
 // --- the stream ------------------------------------------------------------
 
+/** Returns the elements it added, so a send that fails can take them back out. */
 function appendMessage({ from, html, target }) {
+  const before = el.stream.childElementCount;
   el.stream.insertAdjacentHTML(
     "beforeend",
     `<article class="msg" data-from="${from}">
        <div class="face">${from === "agent" ? "🍳" : "💅"}</div>
        <div class="said">${html}</div>
      </article>` +
-      // Each question is stamped with the target it was sent for: the target is
-      // baked into that call's system prompt, so a later change does not
-      // retroactively apply to an answer already given.
+      // Stamped with the target it was sent for: that target is baked into the
+      // call's prompt, so a later change does not apply retroactively.
       (target ? `<p class="for">for ${escapeHtml(target.join(" + "))}</p>` : ""),
   );
   el.stream.scrollTop = el.stream.scrollHeight;
+  return [...el.stream.children].slice(before);
 }
 
 function setThinking(thinking) {
@@ -217,6 +215,33 @@ function clearNotice() {
 
 // --- talking to the agent --------------------------------------------------
 
+/**
+ * One call to the API, with every failure arriving as an Error worth showing.
+ *
+ * The body is read as text and parsed by `readResponse`, never parsed before
+ * the status is known: deployed, a timeout or an oversized body is answered by
+ * the host in HTML, and `response.json()` on that threw a parse error the diner
+ * then saw instead of the real problem.
+ */
+async function callApi(path, init) {
+  let response;
+  let body;
+  try {
+    response = await fetch(path, init);
+    body = await response.text();
+  } catch {
+    throw new Error("Couldn't reach the kitchen — check your connection.");
+  }
+
+  const result = readResponse({
+    ok: response.ok,
+    status: response.status,
+    body,
+  });
+  if (!result.ok) throw new Error(result.message);
+  return result.data;
+}
+
 async function send(text) {
   const question = text.trim();
   if (!question || state.sending) return;
@@ -224,35 +249,42 @@ async function send(text) {
   clearNotice();
   el.input.value = "";
   const target = [...state.target];
-  state.conversation.push({ role: "user", content: question });
-  appendMessage({
+  state.conversation = withQuestion(state.conversation, question);
+  const asked = appendMessage({
     from: "diner",
     html: `<p>${escapeHtml(question)}</p>`,
     target,
   });
   setThinking(true);
 
+  // Only the call is guarded. Once a reply is in hand the question did happen,
+  // and rolling it back because the rendering threw would delete an exchange
+  // the agent has already had — and ask it again on the next send.
+  let reply;
   try {
-    const response = await fetch("/api/chat", {
+    ({ reply } = await callApi("/api/chat", {
       method: "POST",
       headers: { "content-type": "application/json" },
       body: JSON.stringify({ target, conversation: state.conversation }),
-    });
-    const body = await response.json();
-    if (!response.ok) throw new Error(body.error ?? "That didn't work.");
-
-    state.conversation.push({ role: "assistant", content: body.reply });
-    setThinking(false);
-    appendMessage({ from: "agent", html: renderReply(body.reply) });
+    }));
+    if (!isUsableReply(reply)) {
+      throw new Error("The kitchen didn't say anything — ask again?");
+    }
   } catch (error) {
     setThinking(false);
-    // The question stays in the conversation: it is still what was asked, and
-    // the next attempt reads better with it than without it. (Two user turns in
-    // a row are fine — the API folds them into one.) It goes back in the
-    // composer too, so a failed send does not cost the diner what they typed.
+    // The agent never saw the question, so it comes back out of both the
+    // conversation and the stream. It goes back in the composer instead, so
+    // nothing typed is lost and sending again asks once rather than twice.
+    state.conversation = withoutPendingQuestion(state.conversation);
+    asked.forEach((node) => node.remove());
     el.input.value = question;
     showNotice(error.message);
+    return;
   }
+
+  state.conversation = withReply(state.conversation, reply);
+  setThinking(false);
+  appendMessage({ from: "agent", html: renderReply(reply) });
 }
 
 // --- boot ------------------------------------------------------------------
@@ -281,23 +313,42 @@ el.composer.addEventListener("submit", (event) => {
   send(el.input.value);
 });
 
+function failToStart(message) {
+  showNotice(message);
+  el.send.disabled = true;
+  el.input.disabled = true;
+}
+
+// Two phases, caught separately. Fetching has messages worth showing the diner;
+// rendering does not — a render that throws must still say something, but not
+// by putting its own exception text on the page.
 async function start() {
   try {
-    const response = await fetch("/api/household");
-    if (!response.ok) throw new Error();
-    state.household = await response.json();
-  } catch {
-    showNotice("Couldn't reach the kitchen — is the server running?");
-    el.send.disabled = true;
+    state.household = await callApi("/api/household");
+    if (!state.household.diners?.length) {
+      throw new Error("There is nobody in the household to cook for.");
+    }
+  } catch (error) {
+    failToStart(error.message);
     return;
   }
 
-  // Somebody is always eating, and the first diner is a starting point rather
-  // than a default: it is shown in the header and changeable before anything
-  // is sent, so nothing is ever cooked for an unstated target.
-  state.target = [state.household.diners[0].name];
-  renderRail();
-  renderTargetChip();
+  try {
+    // A starting point rather than a default: it is shown in the header and
+    // changeable before anything is sent.
+    state.target = [state.household.diners[0].name];
+    renderRail();
+    renderTargetChip();
+  } catch {
+    failToStart("Couldn't lay the kitchen out — it may hold something this page doesn't understand yet.");
+    return;
+  }
+
+  // The composer ships disabled: until here there is no target, and a question
+  // sent without one is refused with "Somebody has to be eating" — an odd thing
+  // to tell a diner who never chose.
+  el.send.disabled = false;
+  el.input.disabled = false;
   el.input.focus();
 }
 

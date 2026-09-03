@@ -50,13 +50,17 @@
           </article>
         </div>
 
+        <!-- Both ship disabled: app.js enables them once the household has
+             loaded and a target is set. Before that there is nobody to cook
+             for, and a question sent then is refused. -->
         <form class="composer">
           <input
             name="message"
             autocomplete="off"
             placeholder="ask me anything, bestie…"
+            disabled
           />
-          <button type="submit">send 💖</button>
+          <button type="submit" disabled>send 💖</button>
         </form>
       </main>
     </div>
