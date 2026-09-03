@@ -1,0 +1,657 @@
+/* "Kawaii control room": the chat is the page, and every other surface is a
+   sticker card in a rail that becomes a drawer once the screen is too narrow to
+   hold both. Chosen over the two other prototypes in issue #8. */
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+body,
+h1,
+h3,
+p,
+ul,
+ol,
+li {
+  margin: 0;
+  padding: 0;
+}
+
+ul,
+ol {
+  list-style: none;
+}
+
+button,
+input {
+  font: inherit;
+  color: inherit;
+}
+
+body {
+  font-family: Nunito, system-ui, sans-serif;
+}
+
+.app {
+  --ink: #35204d;
+  --pink: #ff4fa3;
+  --bubble: #ffd6ec;
+  --lilac: #c6a4ff;
+  --mint: #7defc8;
+  --lemon: #ffe27a;
+  --paper: #fff6fb;
+  --line: 3px solid var(--ink);
+  --shadow: 5px 5px 0 var(--ink);
+
+  display: grid;
+  grid-template-columns: 320px minmax(0, 1fr);
+  /* minmax(0, 1fr), not auto: an auto row grows to fit the transcript and the
+     page itself starts scrolling, which leaves the composer somewhere below the
+     fold. Capping the row is what makes the stream the thing that scrolls. */
+  grid-template-rows: minmax(0, 1fr);
+  gap: 22px;
+  height: 100vh;
+  padding: 22px;
+  color: var(--ink);
+  background:
+    radial-gradient(60% 50% at 8% 0%, #ffe9f6 0%, transparent 60%),
+    radial-gradient(50% 45% at 100% 15%, #e6dcff 0%, transparent 55%),
+    radial-gradient(45% 40% at 55% 100%, #d8fff1 0%, transparent 60%), #fffafc;
+}
+
+.app h1,
+.app h3,
+.brand {
+  font-family: "Baloo 2", Nunito, system-ui, sans-serif;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+}
+
+/* ---------------- rail ---------------- */
+
+/* Only ever seen below the desktop breakpoint, where the rail is a drawer. */
+.scrim {
+  display: none;
+}
+
+.rail {
+  display: flex;
+  min-height: 0;
+  flex-direction: column;
+  gap: 14px;
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding: 2px 8px 8px 2px;
+}
+.rail-modules {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.rail::-webkit-scrollbar {
+  width: 10px;
+}
+.rail::-webkit-scrollbar-thumb {
+  background: var(--bubble);
+  border-radius: 99px;
+  border: 2px solid var(--paper);
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  background: var(--pink);
+  color: #fff;
+  border: var(--line);
+  border-radius: 20px;
+  padding: 12px 16px;
+  box-shadow: var(--shadow);
+  font-size: 20px;
+}
+.brand span:first-child {
+  font-size: 24px;
+}
+
+.card {
+  background: var(--paper);
+  border: var(--line);
+  border-radius: 22px;
+  box-shadow: var(--shadow);
+  overflow: hidden;
+  flex: none;
+  transform: rotate(-0.5deg);
+}
+.card:nth-of-type(even) {
+  transform: rotate(0.5deg);
+}
+.card.flash {
+  animation: flash 1.1s ease-out;
+}
+@keyframes flash {
+  0%,
+  100% {
+    box-shadow: var(--shadow);
+  }
+  30% {
+    box-shadow:
+      0 0 0 6px var(--lilac),
+      var(--shadow);
+  }
+}
+.card > header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 14px;
+  border-bottom: var(--line);
+  background: var(--lemon);
+  font-family: "Baloo 2", Nunito, sans-serif;
+  font-weight: 800;
+  font-size: 15px;
+}
+.card > header small {
+  margin-left: auto;
+  font-family: Nunito, sans-serif;
+  font-weight: 900;
+  font-size: 10px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  background: var(--ink);
+  color: #fff;
+  border-radius: 99px;
+  padding: 3px 9px;
+}
+.card-body {
+  padding: 12px 14px;
+  font-size: 13.5px;
+  line-height: 1.55;
+}
+
+/* module innards */
+.mod-note {
+  color: #6c5680;
+  font-size: 12.5px;
+  line-height: 1.5;
+}
+.mod-diners {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 10px;
+}
+.mod-diner {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  text-align: left;
+  background: #fff;
+  border: 2px solid var(--ink);
+  border-radius: 16px;
+  padding: 8px 12px;
+  cursor: pointer;
+  box-shadow: 3px 3px 0 var(--ink);
+}
+.mod-diner[aria-pressed="true"] {
+  background: var(--lilac);
+}
+.mod-tick {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  display: grid;
+  place-items: center;
+  border: 2px solid var(--ink);
+  border-radius: 7px;
+  background: #fff;
+  font-weight: 900;
+  font-size: 13px;
+}
+.mod-diner-text {
+  display: grid;
+  min-width: 0;
+}
+.mod-diner-text b {
+  font-size: 14.5px;
+}
+.mod-diner-text small {
+  font-size: 11.5px;
+  opacity: 0.8;
+}
+.mod-rules li {
+  padding: 3px 0 3px 20px;
+  position: relative;
+}
+.mod-rules li::before {
+  content: "♡";
+  position: absolute;
+  left: 2px;
+  color: var(--pink);
+}
+
+/* ---------------- chat ---------------- */
+/* Flex, not grid: the notice comes and goes, and a column that does not care
+   how many children it has is the one that survives adding a module later. */
+.chat {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-width: 0;
+  min-height: 0;
+  background: var(--paper);
+  border: var(--line);
+  border-radius: 28px;
+  box-shadow: 7px 7px 0 var(--ink);
+  padding: 18px;
+}
+.chat-head,
+.stream,
+.composer,
+.notice {
+  width: 100%;
+  max-width: 880px;
+  margin: 0 auto;
+}
+.chat-head,
+.composer,
+.notice {
+  flex: none;
+}
+.chat-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.chat-head h1 {
+  font-size: 26px;
+}
+
+.menu {
+  display: none;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  font-size: 20px;
+  background: var(--lemon);
+  border: var(--line);
+  border-radius: 14px;
+  box-shadow: 3px 3px 0 var(--ink);
+  cursor: pointer;
+}
+.who {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: #fff;
+  border: 2px solid var(--ink);
+  border-radius: 99px;
+  padding: 5px 6px 5px 14px;
+  cursor: pointer;
+  box-shadow: 3px 3px 0 var(--ink);
+  font-weight: 800;
+  font-size: 13px;
+  max-width: 100%;
+}
+.who small {
+  font-weight: 900;
+  font-size: 9px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  opacity: 0.5;
+}
+.who b {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.who span {
+  background: var(--lilac);
+  color: #fff;
+  border-radius: 99px;
+  padding: 4px 10px;
+  font-size: 11px;
+  font-weight: 900;
+}
+
+.notice {
+  background: var(--lemon);
+  border: 2px solid var(--ink);
+  border-radius: 14px;
+  padding: 8px 14px;
+  font-weight: 800;
+  font-size: 13px;
+}
+
+.stream {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 4px 6px 4px 2px;
+}
+.stream > * {
+  flex: none;
+}
+.msg {
+  max-width: 82%;
+  display: flex;
+  gap: 10px;
+  align-items: flex-end;
+}
+.face {
+  flex: none;
+  width: 38px;
+  height: 38px;
+  display: grid;
+  place-items: center;
+  font-size: 20px;
+  background: var(--lemon);
+  border: var(--line);
+  border-radius: 50%;
+  box-shadow: 3px 3px 0 var(--ink);
+}
+.said {
+  min-width: 0;
+  border: var(--line);
+  border-radius: 20px;
+  padding: 12px 16px;
+  font-size: 15px;
+  line-height: 1.55;
+  box-shadow: 4px 4px 0 var(--ink);
+  background: #fff;
+}
+.msg[data-from="agent"] .said {
+  border-bottom-left-radius: 6px;
+}
+.msg[data-from="diner"] {
+  align-self: flex-end;
+  flex-direction: row-reverse;
+  max-width: 72%;
+}
+.msg[data-from="diner"] .said {
+  background: var(--bubble);
+  border-bottom-right-radius: 6px;
+}
+.msg[data-from="diner"] .face {
+  background: var(--lilac);
+}
+.for {
+  align-self: flex-end;
+  font-size: 10px;
+  font-weight: 900;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: #8a76a0;
+  margin: -8px 52px 0 0;
+}
+
+/* ---------------- the recipe ---------------- */
+.reply {
+  display: grid;
+  gap: 14px;
+}
+.reply-lead {
+  font-size: 15.5px;
+  line-height: 1.55;
+}
+.dish {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding-bottom: 12px;
+  border-bottom: 2px dashed #e3cfe0;
+}
+.dish h3 {
+  font-size: 21px;
+  line-height: 1.2;
+}
+.serves {
+  flex: none;
+  background: var(--mint);
+  border: 2px solid var(--ink);
+  border-radius: 99px;
+  padding: 3px 11px;
+  font-size: 11px;
+  font-weight: 900;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.section {
+  font-family: "Baloo 2", Nunito, sans-serif;
+  font-weight: 800;
+  font-size: 12px;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--pink);
+  margin-bottom: -8px;
+}
+.ingredients {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 4px 22px;
+}
+.ingredients li {
+  padding: 4px 0 4px 20px;
+  position: relative;
+  font-size: 14.5px;
+}
+.ingredients li::before {
+  content: "✿";
+  position: absolute;
+  left: 0;
+  top: 6px;
+  color: var(--lilac);
+  font-size: 12px;
+}
+.method {
+  display: grid;
+  gap: 12px;
+  counter-reset: step;
+}
+.method li {
+  display: grid;
+  grid-template-columns: 32px minmax(0, 1fr);
+  gap: 12px;
+  align-items: start;
+  font-size: 14.5px;
+  line-height: 1.6;
+}
+.method li::before {
+  counter-increment: step;
+  content: counter(step);
+  width: 32px;
+  height: 32px;
+  display: grid;
+  place-items: center;
+  background: var(--bubble);
+  border: 2px solid var(--ink);
+  border-radius: 50%;
+  font-family: "Baloo 2", Nunito, sans-serif;
+  font-weight: 800;
+  font-size: 15px;
+}
+.note {
+  background: #fdf3fa;
+  border-left: 4px solid var(--lilac);
+  border-radius: 0 12px 12px 0;
+  padding: 9px 13px;
+  font-size: 13px;
+  line-height: 1.55;
+  color: #5d4670;
+}
+
+/* The reply is non-streaming and the model may call tools several times before
+   it answers, so this can be on screen for a while. It is load-bearing. */
+.typing i {
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  margin: 0 1px;
+  border-radius: 50%;
+  background: var(--pink);
+  animation: bounce 1s infinite;
+}
+.typing i:nth-child(2) {
+  animation-delay: 0.15s;
+}
+.typing i:nth-child(3) {
+  animation-delay: 0.3s;
+}
+@keyframes bounce {
+  0%,
+  60%,
+  100% {
+    transform: translateY(0);
+  }
+  30% {
+    transform: translateY(-6px);
+  }
+}
+
+/* ---------------- composer ---------------- */
+.composer {
+  display: flex;
+  gap: 10px;
+}
+.composer input {
+  flex: 1;
+  min-width: 0;
+  border: var(--line);
+  border-radius: 99px;
+  padding: 13px 20px;
+  background: #fff;
+  box-shadow: 4px 4px 0 var(--ink);
+  outline: none;
+  font-size: 15px;
+}
+.composer input:focus {
+  background: #fffdf3;
+}
+.composer button {
+  flex: none;
+  border: var(--line);
+  border-radius: 99px;
+  padding: 12px 24px;
+  cursor: pointer;
+  background: var(--pink);
+  color: #fff;
+  font-weight: 900;
+  font-size: 15px;
+  box-shadow: 4px 4px 0 var(--ink);
+}
+.composer button:active {
+  transform: translate(3px, 3px);
+  box-shadow: 1px 1px 0 var(--ink);
+}
+.composer button:disabled {
+  background: #d9c9e6;
+  cursor: progress;
+}
+
+/* ---------------- tablet: the rail becomes a drawer ---------------- */
+@media (max-width: 1079px) {
+  .app {
+    grid-template-columns: minmax(0, 1fr);
+    padding: 16px;
+  }
+  .menu {
+    display: flex;
+  }
+  .rail {
+    position: fixed;
+    z-index: 20;
+    inset: 0 auto 0 0;
+    width: min(330px, 86vw);
+    padding: 16px;
+    background: #fffafc;
+    border-right: var(--line);
+    box-shadow: 10px 0 40px rgb(53 32 77 / 25%);
+    transform: translateX(-102%);
+    transition: transform 0.22s ease;
+  }
+  .app[data-rail="open"] .rail {
+    transform: none;
+  }
+  .app[data-rail="open"] .scrim {
+    display: block;
+    position: fixed;
+    inset: 0;
+    z-index: 10;
+    background: rgb(53 32 77 / 35%);
+  }
+  .chat {
+    border-radius: 24px;
+  }
+}
+
+/* ---------------- mobile ---------------- */
+@media (max-width: 719px) {
+  .app {
+    padding: 10px;
+    height: 100dvh;
+  }
+  .chat {
+    padding: 12px;
+    border-radius: 20px;
+    gap: 10px;
+    box-shadow: 4px 4px 0 var(--ink);
+  }
+  .chat-head {
+    gap: 8px;
+  }
+  .chat-head h1 {
+    font-size: 19px;
+    order: 2;
+  }
+  .who {
+    order: 3;
+    margin-left: auto;
+    font-size: 12px;
+  }
+  .msg,
+  .msg[data-from="diner"] {
+    max-width: 100%;
+  }
+  .face {
+    width: 30px;
+    height: 30px;
+    font-size: 16px;
+    border-width: 2px;
+  }
+  .said {
+    padding: 10px 13px;
+    font-size: 14.5px;
+    border-radius: 16px;
+  }
+  .for {
+    margin-right: 40px;
+  }
+  .dish h3 {
+    font-size: 18px;
+  }
+  .ingredients {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .composer input {
+    padding: 11px 16px;
+    font-size: 16px; /* 16px keeps iOS from zooming on focus */
+  }
+  .composer button {
+    padding: 11px 16px;
+    font-size: 0;
+  }
+  .composer button::after {
+    content: "💖";
+    font-size: 19px;
+  }
+}

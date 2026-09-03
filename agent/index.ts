@@ -6,15 +6,35 @@ import { runTool, tools } from "./tools/index.ts";
 
 export const MAX_TURNS = 10;
 
-// The one DI seam: the client is injected, so a mock can drive this in tests.
+/**
+ * One side of the conversation as a person would read it back. Plain text, not
+ * SDK content blocks: tool calls and their results never leave this loop.
+ */
+export type Turn = { role: "user" | "assistant"; content: string };
+
+/**
+ * Takes the whole conversation, not just the latest question, because a
+ * follow-up ("something faster?") means nothing without the turns before it.
+ *
+ * The client is injected: the one DI seam, so a mock can drive this in tests.
+ */
 export async function runAgent(
   client: Anthropic,
-  userMessage: string,
+  conversation: Turn[],
   systemPrompt: string,
 ): Promise<string> {
-  const messages: Anthropic.MessageParam[] = [
-    { role: "user", content: userMessage },
-  ];
+  // Caller bugs rather than conversational turns: both would otherwise reach
+  // the API as a request it cannot sensibly answer.
+  if (conversation.length === 0) {
+    throw new Error("runAgent: conversation must hold at least one turn");
+  }
+  if (conversation.at(-1)?.role !== "user") {
+    throw new Error("runAgent: conversation must end with a user turn");
+  }
+
+  // Copied, so the tool_use and tool_result turns appended below stay inside
+  // this loop.
+  const messages: Anthropic.MessageParam[] = [...conversation];
 
   for (let turn = 0; turn < MAX_TURNS; turn++) {
     const response = await client.messages.create({
@@ -52,11 +72,11 @@ export async function runAgent(
 if (import.meta.main) {
   const client = new Anthropic({ apiKey: process.env["ANTHROPIC_API_KEY"] });
   // Hardcoded because this entry point has no way to ask who is eating. The web
-  // chat in #8 supplies it for real; this demonstrates one target, not a default.
+  // chat supplies it for real; this demonstrates one target, not a default.
   console.log(
     await runAgent(
       client,
-      "What should I have for dinner tonight?",
+      [{ role: "user", content: "What should I have for dinner tonight?" }],
       buildSystemPrompt(household, ["Kiana"]),
     ),
   );
