@@ -19,21 +19,15 @@ const PORT = z.coerce
   .max(65535)
   .parse(process.env["PORT"] ?? 3000);
 
-/**
- * The only thing the server does with the agent. Injected rather than imported
- * so the routes can be tested without an API key — the same DI seam runAgent
- * already uses for its client, one level up.
- */
+/** Injected, not imported, so the routes can be tested without an API key. */
 export type AskAgent = (target: string[], conversation: Turn[]) => Promise<string>;
 
 const dinerNames = household.diners.map((diner) => diner.name);
 
 /**
- * Deliberately mirrors the three rules `buildSystemPrompt` enforces on a
- * target. It throws on all of them, which is right — but a request naming a
- * diner who does not exist is the caller's mistake, not the kitchen's, so it
- * gets a 400 here instead of surfacing as a 500 from deeper down. The throw
- * stays as the real guarantee; this is the polite version of it.
+ * The prompt builder throws on all of these, and that throw stays the real
+ * guarantee. They are repeated here so a caller's mistake reads as a 400
+ * rather than surfacing as a 500 from deeper down.
  */
 const Target = z
   .array(z.string())
@@ -50,8 +44,8 @@ const Target = z
  * server keeps no session, so a reload starts a fresh conversation and two tabs
  * never bleed into each other.
  *
- * Only the two roles a person can see are accepted. A `system` turn arriving
- * from the page would be someone writing instructions straight into the prompt.
+ * Only the roles a person can see are accepted — a `system` turn arriving from
+ * the page would be someone writing instructions straight into the prompt.
  */
 const Conversation = z
   .array(
@@ -72,9 +66,8 @@ export function createApp({ askAgent }: { askAgent: AskAgent }) {
   const app = express();
   app.use(express.json({ limit: "1mb" }));
 
-  // What the page needs to name the diners and show what each of them eats.
-  // Substitutions are left out: they are kitchen knowledge the prompt renders,
-  // and nothing on the page has a use for them.
+  // Substitutions are left out: kitchen knowledge the prompt renders, which
+  // nothing on the page has a use for.
   app.get("/api/household", (_req, res) => {
     res.json({
       diners: household.diners,
@@ -108,7 +101,6 @@ export function createApp({ askAgent }: { askAgent: AskAgent }) {
   return app;
 }
 
-/** The real agent behind the seam: a target and a transcript in, a reply out. */
 export function askAnthropic(client: Anthropic): AskAgent {
   return (target, conversation) =>
     runAgent(client, conversation, buildSystemPrompt(household, target));

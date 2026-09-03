@@ -8,15 +8,13 @@ export const MAX_TURNS = 10;
 
 /**
  * One side of the conversation as a person would read it back. Plain text, not
- * SDK content blocks: tool calls and their results are this loop's business and
- * never leave it, so a caller holding a transcript holds only what was said.
+ * SDK content blocks: tool calls and their results never leave this loop.
  */
 export type Turn = { role: "user" | "assistant"; content: string };
 
 /**
  * Takes the whole conversation, not just the latest question, because a
  * follow-up ("something faster?") means nothing without the turns before it.
- * The caller owns the transcript — this loop is stateless between calls.
  *
  * The client is injected: the one DI seam, so a mock can drive this in tests.
  */
@@ -25,8 +23,8 @@ export async function runAgent(
   conversation: Turn[],
   systemPrompt: string,
 ): Promise<string> {
-  // Both are caller bugs rather than conversational turns, and both would
-  // otherwise reach the API as a request it cannot sensibly answer.
+  // Caller bugs rather than conversational turns: both would otherwise reach
+  // the API as a request it cannot sensibly answer.
   if (conversation.length === 0) {
     throw new Error("runAgent: conversation must hold at least one turn");
   }
@@ -34,8 +32,8 @@ export async function runAgent(
     throw new Error("runAgent: conversation must end with a user turn");
   }
 
-  // Copied, so the tool_use and tool_result turns this loop appends stay inside
-  // it and the caller's transcript keeps holding only what was said.
+  // Copied, so the tool_use and tool_result turns appended below stay inside
+  // this loop.
   const messages: Anthropic.MessageParam[] = [...conversation];
 
   for (let turn = 0; turn < MAX_TURNS; turn++) {

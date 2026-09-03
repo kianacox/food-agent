@@ -1,10 +1,9 @@
-// The agent answers in plain text, in the shape the system prompt fixes: a line
-// on why the meal fits, the dish, "Serves N", "Ingredients", a numbered
-// "Method", then any closing note. This turns that into a recipe card.
+// Turns the agent's plain-text reply into a recipe card. Everything here is
+// presentation.
 //
-// Everything here is presentation. The parse is deliberately loose — a reply
-// that breaks the shape (the agent declining a week of meals, say) still has to
-// read properly, so anything unrecognised stays a paragraph.
+// The parse is deliberately loose — a reply that breaks the expected shape (the
+// agent declining a week of meals, say) still has to read properly, so anything
+// unrecognised stays a paragraph.
 
 const ESCAPES = {
   "&": "&amp;",
@@ -26,7 +25,6 @@ export const escapeHtml = (text) =>
 const emphasise = (text) =>
   escapeHtml(text).replace(/\*\*(.+?)\*\*/g, "<b>$1</b>");
 
-/** Strips the markdown a line may have been dressed in before it is matched. */
 const bare = (line) => line.replace(/^#{1,6}\s*/, "").replace(/[*_:]/g, "").trim();
 
 const isServes = (line) => /^serves\b/i.test(bare(line));
@@ -42,10 +40,9 @@ export function renderReply(text) {
 
   const out = [];
   let pastMethod = false;
-  // The list being filled, if any. One open list rather than an ingredients
-  // bucket and a method bucket: buckets emptied in a fixed order, so a list of
-  // garnishes written after the steps was relabelled Ingredients and hoisted
-  // above the method it came after.
+  // One open list rather than an ingredients bucket and a method bucket:
+  // buckets emptied in a fixed order, so a list of garnishes written after the
+  // steps was relabelled Ingredients and hoisted above the method.
   let list = null;
 
   const LISTS = {
@@ -69,8 +66,8 @@ export function renderReply(text) {
     list.items.push(item);
   };
 
-  // Set when a dish heading swallows the "Serves N" on the line after it, so
-  // that line is skipped there and nowhere else.
+  // Set when a dish heading swallows the "Serves N" after it, so that line is
+  // skipped there and nowhere else.
   let servesConsumed = -1;
 
   lines.forEach((line, i) => {
