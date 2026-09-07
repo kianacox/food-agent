@@ -30,6 +30,15 @@ input {
   color: inherit;
 }
 
+/* `hidden` is only `display: none` in the browser's own stylesheet, and any
+   author rule beats that — so an element given a `display` here goes on being
+   painted however hidden it is told it is. The gate learned this the hard way:
+   it covered the whole page, `hidden` did nothing to it, and unlocking left the
+   kitchen loaded but invisible underneath. */
+[hidden] {
+  display: none !important;
+}
+
 body {
   font-family: Nunito, system-ui, sans-serif;
 }
