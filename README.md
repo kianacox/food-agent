@@ -5,7 +5,7 @@ Personal, deeply-customised food agent — GF/lactose-aware meal &amp; shopping 
 ## Running it
 
 ```bash
-cp .env.example .env   # then fill in ANTHROPIC_API_KEY
+cp .env.example .env   # then fill in ANTHROPIC_API_KEY and HOUSEHOLD_TOKEN
 npm install
 npm run dev            # http://localhost:3000
 ```
