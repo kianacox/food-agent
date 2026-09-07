@@ -12,9 +12,21 @@ import {
   withoutPendingQuestion,
   isUsableReply,
 } from "./conversation.js";
+import {
+  storedToken,
+  rememberToken,
+  forgetToken,
+  tokenWasRefused,
+  tokenHeader,
+  usableStorage,
+} from "./access.js";
 
 const el = {
   app: document.querySelector(".app"),
+  gate: document.querySelector(".gate"),
+  gateForm: document.querySelector(".gate-card"),
+  gateToken: document.querySelector(".gate-token"),
+  gateNotice: document.querySelector(".gate-notice"),
   rail: document.querySelector(".rail-modules"),
   scrim: document.querySelector(".scrim"),
   menu: document.querySelector(".menu"),
@@ -34,6 +46,8 @@ const state = {
   conversation: [],
   sending: false,
 };
+
+const store = usableStorage(() => window.localStorage);
 
 const CONSTRAINT_TEXT = {
   exclude: (ingredient) => `no ${ingredient} at all`,
@@ -213,6 +227,22 @@ function clearNotice() {
   el.notice.hidden = true;
 }
 
+// --- the gate --------------------------------------------------------------
+
+/** Raises the gate, optionally with the reason the last token was no good. */
+function openGate(reason) {
+  el.gate.hidden = false;
+  el.gateToken.value = "";
+  el.gateNotice.hidden = !reason;
+  if (reason) el.gateNotice.textContent = `⚠️ ${reason}`;
+  el.gateToken.focus();
+}
+
+function closeGate() {
+  el.gate.hidden = true;
+  el.gateNotice.hidden = true;
+}
+
 // --- talking to the agent --------------------------------------------------
 
 /**
@@ -222,12 +252,18 @@ function clearNotice() {
  * the status is known: deployed, a timeout or an oversized body is answered by
  * the host in HTML, and `response.json()` on that threw a parse error the diner
  * then saw instead of the real problem.
+ *
+ * The token is read from the device on every call rather than captured once,
+ * so a token corrected at the gate is in force from the very next request.
  */
-async function callApi(path, init) {
+async function callApi(path, init = {}) {
   let response;
   let body;
   try {
-    response = await fetch(path, init);
+    response = await fetch(path, {
+      ...init,
+      headers: { ...init.headers, ...tokenHeader(storedToken(store)) },
+    });
     body = await response.text();
   } catch {
     throw new Error("Couldn't reach the kitchen — check your connection.");
@@ -238,6 +274,16 @@ async function callApi(path, init) {
     status: response.status,
     body,
   });
+
+  // A refused token is the one failure the diner can do something about. The
+  // stored one goes — it has stopped working — and the gate comes back up
+  // carrying the server's own words, so it is corrected in place rather than
+  // by clearing browser data.
+  if (tokenWasRefused(response.status)) {
+    forgetToken(store);
+    openGate(result.message);
+  }
+
   if (!result.ok) throw new Error(result.message);
   return result.data;
 }
@@ -313,6 +359,22 @@ el.composer.addEventListener("submit", (event) => {
   send(el.input.value);
 });
 
+el.gateForm.addEventListener("submit", (event) => {
+  event.preventDefault();
+
+  const token = rememberToken(store, el.gateToken.value);
+  if (!token) {
+    openGate("A token, please — it's the one the household shares.");
+    return;
+  }
+
+  closeGate();
+  // The household loads once. A token corrected part-way through a
+  // conversation only needs the gate out of the way: the question that was
+  // refused is already back in the composer, waiting to be sent again.
+  if (!state.household) start();
+});
+
 function failToStart(message) {
   showNotice(message);
   el.send.disabled = true;
@@ -352,4 +414,8 @@ async function start() {
   el.input.focus();
 }
 
-start();
+// Asked once per device: with a token already stored the page opens straight
+// into the kitchen, and without one it opens at the gate. Either way nothing
+// about the diners is fetched until the token is in hand.
+if (storedToken(store)) start();
+else openGate();

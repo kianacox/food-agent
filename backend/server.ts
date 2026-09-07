@@ -1,4 +1,5 @@
 import "dotenv/config";
+import { createHash, timingSafeEqual } from "node:crypto";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import Anthropic from "@anthropic-ai/sdk";
@@ -21,6 +22,29 @@ const PORT = z.coerce
 
 /** Injected, not imported, so the routes can be tested without an API key. */
 export type AskAgent = (target: string[], conversation: Turn[]) => Promise<string>;
+
+/**
+ * A header, never a query parameter: a token in the URL ends up in browser
+ * history, in a link someone pastes, and in the host's request logs.
+ */
+export const HOUSEHOLD_TOKEN_HEADER = "x-household-token";
+
+/**
+ * Deliberately about the token and nothing else, so a stranger is told what is
+ * wrong without learning anything, and the household can tell a rejected token
+ * apart from the kitchen being closed.
+ */
+const WRONG_TOKEN = "That token isn't right — check it and try again.";
+
+/**
+ * Compared by digest rather than by `===`: equal-length inputs are what
+ * `timingSafeEqual` requires, and hashing supplies them without leaking the
+ * expected token's length along the way.
+ */
+function tokenMatches(presented: string, expected: string) {
+  const digest = (value: string) => createHash("sha256").update(value).digest();
+  return timingSafeEqual(digest(presented), digest(expected));
+}
 
 const dinerNames = household.diners.map((diner) => diner.name);
 
@@ -62,8 +86,44 @@ const ChatRequest = z
   .object({ target: Target, conversation: Conversation })
   .strict();
 
-export function createApp({ askAgent }: { askAgent: AskAgent }) {
+/**
+ * `householdToken` is injected beside the agent for the same reason the agent
+ * is: the real value is read from the environment at the entry points, so every
+ * test of this factory runs with no environment, no key and no spend.
+ */
+export function createApp({
+  askAgent,
+  householdToken,
+}: {
+  askAgent: AskAgent;
+  householdToken: string;
+}) {
   const app = express();
+
+  if (!householdToken) {
+    console.error(
+      "no household token was supplied — every API request will be refused.",
+    );
+  }
+
+  // Ahead of both routes, and ahead of the body parser: a caller without the
+  // token gets no agent call, and no megabyte of their JSON read either. The
+  // static frontend below stays open, because the page is what asks for the
+  // token in the first place.
+  app.use("/api", (req, res, next) => {
+    const presented = req.get(HOUSEHOLD_TOKEN_HEADER) ?? "";
+
+    // An unset expected token locks the kitchen rather than opening it: the
+    // deployment that forgot the variable must not be the one that lets
+    // everyone in.
+    if (!householdToken || !presented || !tokenMatches(presented, householdToken)) {
+      res.status(401).json({ error: WRONG_TOKEN });
+      return;
+    }
+
+    next();
+  });
+
   app.use(express.json({ limit: "1mb" }));
 
   // Substitutions are left out: kitchen knowledge the prompt renders, which
@@ -107,9 +167,16 @@ export function askAnthropic(client: Anthropic): AskAgent {
 }
 
 // Guarded so tests can import createApp without starting a server.
+//
+// Here and in api/index.ts — the two entry points — is where the real key and
+// the real token are picked up. Nothing inside createApp reads either, which is
+// what lets every test of it run without them.
 if (import.meta.main) {
   const client = new Anthropic({ apiKey: process.env["ANTHROPIC_API_KEY"] });
-  createApp({ askAgent: askAnthropic(client) }).listen(PORT, () => {
+  createApp({
+    askAgent: askAnthropic(client),
+    householdToken: process.env["HOUSEHOLD_TOKEN"] ?? "",
+  }).listen(PORT, () => {
     console.log(`\n  food agent -> http://localhost:${PORT}\n`);
   });
 }

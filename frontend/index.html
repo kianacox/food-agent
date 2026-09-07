@@ -14,6 +14,33 @@
   </head>
   <body>
     <div class="app" data-rail="shut">
+      <!-- Ships hidden and is raised by app.js on a device with no token stored.
+           Hidden rather than shown-then-taken-down so the household's own phone
+           does not flash a locked screen on every launch; nothing behind it says
+           anything about the diners until /api/household has answered, and that
+           call needs the token. -->
+      <div class="gate" hidden>
+        <form class="gate-card">
+          <div class="brand"><span>🍒</span><span>food agent</span></div>
+          <p class="gate-note">
+            Kitchen's locked, bestie. Pop in the household token and I'll
+            remember it on this device.
+          </p>
+          <input
+            class="gate-token"
+            type="password"
+            name="token"
+            autocomplete="current-password"
+            autocapitalize="off"
+            autocorrect="off"
+            spellcheck="false"
+            placeholder="household token"
+          />
+          <button type="submit">unlock 💖</button>
+          <p class="gate-notice" role="status" hidden></p>
+        </form>
+      </div>
+
       <div class="scrim"></div>
 
       <aside class="rail">

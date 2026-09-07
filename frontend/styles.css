@@ -30,6 +30,15 @@ input {
   color: inherit;
 }
 
+/* `hidden` is only `display: none` in the browser's own stylesheet, and any
+   author rule beats that — so an element given a `display` here goes on being
+   painted however hidden it is told it is. The gate learned this the hard way:
+   it covered the whole page, `hidden` did nothing to it, and unlocking left the
+   kitchen loaded but invisible underneath. */
+[hidden] {
+  display: none !important;
+}
+
 body {
   font-family: Nunito, system-ui, sans-serif;
 }
@@ -654,4 +663,80 @@ body {
     content: "💖";
     font-size: 19px;
   }
+}
+
+/* ---------------- the gate ---------------- */
+
+/* Over everything, including the drawer scrim: until the token is in, there is
+   nothing on the page worth reaching. */
+.gate {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: grid;
+  place-items: center;
+  padding: 22px;
+  color: var(--ink);
+  background:
+    radial-gradient(60% 50% at 8% 0%, #ffe9f6 0%, transparent 60%),
+    radial-gradient(50% 45% at 100% 15%, #e6dcff 0%, transparent 55%),
+    radial-gradient(45% 40% at 55% 100%, #d8fff1 0%, transparent 60%), #fffafc;
+}
+
+.gate-card {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  width: min(100%, 380px);
+  border: var(--line);
+  border-radius: 22px;
+  padding: 22px;
+  background: var(--paper);
+  box-shadow: var(--shadow);
+}
+
+.gate-note {
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.45;
+}
+
+.gate-token {
+  border: var(--line);
+  border-radius: 99px;
+  padding: 13px 20px;
+  background: #fff;
+  box-shadow: 4px 4px 0 var(--ink);
+  outline: none;
+  font-size: 15px;
+}
+
+.gate-token:focus {
+  background: #fffdf3;
+}
+
+.gate-card button {
+  border: var(--line);
+  border-radius: 99px;
+  padding: 12px 24px;
+  cursor: pointer;
+  background: var(--pink);
+  color: #fff;
+  font-weight: 900;
+  font-size: 15px;
+  box-shadow: 4px 4px 0 var(--ink);
+}
+
+.gate-card button:active {
+  transform: translate(3px, 3px);
+  box-shadow: 1px 1px 0 var(--ink);
+}
+
+.gate-notice {
+  background: var(--lemon);
+  border: 2px solid var(--ink);
+  border-radius: 14px;
+  padding: 8px 14px;
+  font-weight: 800;
+  font-size: 13px;
 }
