@@ -47,7 +47,6 @@ const state = {
   sending: false,
 };
 
-/** Settled once, at the one point the browser's own storage is named. */
 const store = usableStorage(() => window.localStorage);
 
 const CONSTRAINT_TEXT = {
@@ -254,9 +253,8 @@ function closeGate() {
  * the host in HTML, and `response.json()` on that threw a parse error the diner
  * then saw instead of the real problem.
  *
- * The household token rides on every call, in a header. It is read from the
- * device on each one rather than captured once, so a token corrected at the
- * gate is in force from the very next request.
+ * The token is read from the device on every call rather than captured once,
+ * so a token corrected at the gate is in force from the very next request.
  */
 async function callApi(path, init = {}) {
   let response;

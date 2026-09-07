@@ -1,26 +1,21 @@
 // The household's shared token, as the browser holds it.
 //
-// Only the decisions live here — is one stored, was the last request refused,
-// what does a request have to carry — over a storage object handed in, so this
-// runs under node with no DOM. The asking and the wiring stay in app.js.
+// Only the decisions live here, over a storage object handed in, so they run
+// under node with no DOM. The asking and the wiring stay in app.js.
 //
 // The token never comes from the bundle: it is typed in on the device and kept
 // on the device, and only ever exists elsewhere as a variable on the server.
 
 const KEY = "food-agent.household-token";
 
-/**
- * Must match the header the server reads. Two runtimes, so the name is written
- * twice; both sides pin the literal in a test.
- */
+/** Must match the header the server reads: a wire contract, written twice. */
 export const HOUSEHOLD_TOKEN_HEADER = "x-household-token";
 
 /**
- * Storage is not always there to be had, and not always for the whole visit: a
- * browser set to block site data refuses on the first touch, and one that is
- * simply full throws on a later write. Remembering the token is the
- * convenience — being able to ask at all is the point — so a refusal reads as
- * an empty drawer and the visit carries on.
+ * A drawer that opened fine can still stop part-way through a visit — a full
+ * quota, most often. Remembering the token is the convenience; being able to
+ * ask at all is the point, so a refusal reads as empty and the visit carries
+ * on.
  */
 function attempt(read, fallback = null) {
   try {
@@ -61,16 +56,14 @@ export function usableStorage(getStorage) {
 const clean = (token) =>
   typeof token === "string" && token.trim() ? token.trim() : null;
 
-/** The token this device was given, or null if it has none. */
 export function storedToken(storage) {
   return clean(attempt(() => storage.getItem(KEY)));
 }
 
 /**
- * Keeps `token` on this device, so it is entered once rather than every visit,
- * and hands back the value now in force — null if there was nothing to keep.
- *
- * Trimmed, because a token arrives pasted at least as often as typed.
+ * Kept, so the token is entered once rather than every visit. Hands back the
+ * value now in force, which the gate needs to know it has something to close
+ * on. Trimmed, because a token arrives pasted at least as often as typed.
  */
 export function rememberToken(storage, token) {
   const kept = clean(token);
@@ -79,19 +72,15 @@ export function rememberToken(storage, token) {
 }
 
 /**
- * Drops the stored token, so the page asks for one again.
- *
- * Used when the server refuses it: a token that has stopped working is
- * corrected in place, rather than by clearing browser data.
+ * Used when the server refuses the token: dropping it is what makes the page
+ * ask again, so one that has stopped working is corrected in place rather than
+ * by clearing browser data.
  */
 export function forgetToken(storage) {
   attempt(() => storage.removeItem(KEY));
 }
 
-/**
- * Whether a response means the token was refused, as opposed to the question
- * being wrong (400) or the kitchen being closed (500).
- */
+/** As opposed to the question being wrong, or the kitchen being closed. */
 export function tokenWasRefused(status) {
   return status === 401;
 }

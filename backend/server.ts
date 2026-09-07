@@ -87,9 +87,9 @@ const ChatRequest = z
   .strict();
 
 /**
- * `householdToken` is injected beside the agent for the same reason the agent is:
- * the real value is read from the environment at the process entry point, so
- * every test of this factory runs with no environment, no key and no spend.
+ * `householdToken` is injected beside the agent for the same reason the agent
+ * is: the real value is read from the environment at the entry points, so every
+ * test of this factory runs with no environment, no key and no spend.
  */
 export function createApp({
   askAgent,
@@ -168,9 +168,9 @@ export function askAnthropic(client: Anthropic): AskAgent {
 
 // Guarded so tests can import createApp without starting a server.
 //
-// The environment is read here and nowhere else: this is the one place the real
-// key and the real token are picked up, which is what lets every test of the
-// factory run without either.
+// Here and in api/index.ts — the two entry points — is where the real key and
+// the real token are picked up. Nothing inside createApp reads either, which is
+// what lets every test of it run without them.
 if (import.meta.main) {
   const client = new Anthropic({ apiKey: process.env["ANTHROPIC_API_KEY"] });
   createApp({
