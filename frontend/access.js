@@ -16,8 +16,9 @@ const KEY = "food-agent.household-token";
 export const HOUSEHOLD_TOKEN_HEADER = "x-household-token";
 
 /**
- * Storage is not always there to be had: a private window, or a browser set to
- * block site data, throws on the first touch. Remembering the token is the
+ * Storage is not always there to be had, and not always for the whole visit: a
+ * browser set to block site data refuses on the first touch, and one that is
+ * simply full throws on a later write. Remembering the token is the
  * convenience — being able to ask at all is the point — so a refusal reads as
  * an empty drawer and the visit carries on.
  */
@@ -27,6 +28,33 @@ function attempt(read, fallback = null) {
   } catch {
     return fallback;
   }
+}
+
+/**
+ * The drawer this device will keep the token in.
+ *
+ * Takes a getter rather than the storage itself, because reading
+ * `localStorage` at all throws in a browser set to block site data — even the
+ * reaching for it has to be guarded. Where it is refused, the token lives in
+ * memory instead: asked for once a visit beats a gate that can never be got
+ * past.
+ */
+export function usableStorage(getStorage) {
+  const probe = "food-agent.probe";
+  const storage = attempt(() => {
+    const candidate = getStorage();
+    candidate.setItem(probe, "1");
+    candidate.removeItem(probe);
+    return candidate;
+  });
+  if (storage) return storage;
+
+  const held = new Map();
+  return {
+    getItem: (key) => held.get(key) ?? null,
+    setItem: (key, value) => held.set(key, value),
+    removeItem: (key) => held.delete(key),
+  };
 }
 
 /** A token with nothing in it is no token, however it got here. */
@@ -64,7 +92,7 @@ export function forgetToken(storage) {
  * Whether a response means the token was refused, as opposed to the question
  * being wrong (400) or the kitchen being closed (500).
  */
-export function isRejection(status) {
+export function tokenWasRefused(status) {
   return status === 401;
 }
 

@@ -87,20 +87,20 @@ const ChatRequest = z
   .strict();
 
 /**
- * `accessToken` is injected beside the agent for the same reason the agent is:
+ * `householdToken` is injected beside the agent for the same reason the agent is:
  * the real value is read from the environment at the process entry point, so
  * every test of this factory runs with no environment, no key and no spend.
  */
 export function createApp({
   askAgent,
-  accessToken,
+  householdToken,
 }: {
   askAgent: AskAgent;
-  accessToken: string;
+  householdToken: string;
 }) {
   const app = express();
 
-  if (!accessToken) {
+  if (!householdToken) {
     console.error(
       "no household token was supplied — every API request will be refused.",
     );
@@ -116,7 +116,7 @@ export function createApp({
     // An unset expected token locks the kitchen rather than opening it: the
     // deployment that forgot the variable must not be the one that lets
     // everyone in.
-    if (!accessToken || !presented || !tokenMatches(presented, accessToken)) {
+    if (!householdToken || !presented || !tokenMatches(presented, householdToken)) {
       res.status(401).json({ error: WRONG_TOKEN });
       return;
     }
@@ -175,7 +175,7 @@ if (import.meta.main) {
   const client = new Anthropic({ apiKey: process.env["ANTHROPIC_API_KEY"] });
   createApp({
     askAgent: askAnthropic(client),
-    accessToken: process.env["HOUSEHOLD_TOKEN"] ?? "",
+    householdToken: process.env["HOUSEHOLD_TOKEN"] ?? "",
   }).listen(PORT, () => {
     console.log(`\n  food agent -> http://localhost:${PORT}\n`);
   });

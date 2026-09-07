@@ -16,8 +16,9 @@ import {
   storedToken,
   rememberToken,
   forgetToken,
-  isRejection,
+  tokenWasRefused,
   tokenHeader,
+  usableStorage,
 } from "./access.js";
 
 const el = {
@@ -46,27 +47,8 @@ const state = {
   sending: false,
 };
 
-/**
- * Where the device will keep the token. Touching `localStorage` at all throws
- * in a browser set to block site data, so it is probed once here rather than
- * discovered mid-send — and where it is refused, the token lives in memory for
- * the visit, which beats a gate that can never be got past.
- */
-const store = (() => {
-  try {
-    const probe = "food-agent.probe";
-    window.localStorage.setItem(probe, "1");
-    window.localStorage.removeItem(probe);
-    return window.localStorage;
-  } catch {
-    const held = new Map();
-    return {
-      getItem: (key) => held.get(key) ?? null,
-      setItem: (key, value) => held.set(key, value),
-      removeItem: (key) => held.delete(key),
-    };
-  }
-})();
+/** Settled once, at the one point the browser's own storage is named. */
+const store = usableStorage(() => window.localStorage);
 
 const CONSTRAINT_TEXT = {
   exclude: (ingredient) => `no ${ingredient} at all`,
@@ -299,9 +281,9 @@ async function callApi(path, init = {}) {
   // stored one goes — it has stopped working — and the gate comes back up
   // carrying the server's own words, so it is corrected in place rather than
   // by clearing browser data.
-  if (isRejection(response.status)) {
+  if (tokenWasRefused(response.status)) {
     forgetToken(store);
-    openGate(result.ok ? undefined : result.message);
+    openGate(result.message);
   }
 
   if (!result.ok) throw new Error(result.message);

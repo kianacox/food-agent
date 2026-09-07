@@ -10,6 +10,14 @@ The set of diners the agent serves. A meal may be for one diner or for several
 diners together.
 _Avoid_: Profile, family, account, group
 
+**Household token**:
+The one shared secret that proves a request comes from the household. Held by
+the household, not by a diner: there is a single token, and it gates both the
+agent and everything the kitchen knows about the diners. Entered once per
+device and kept there; on the server it exists only as an environment
+variable, supplied to the application rather than read from inside it.
+_Avoid_: Password, API key, login, credentials
+
 **Diner**:
 Any one member of the household the agent serves, whose dietary constraints
 shape every suggestion made for them.

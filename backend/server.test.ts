@@ -2,6 +2,7 @@ import { describe, it, expect, vi } from "vitest";
 import request from "supertest";
 import type { Anthropic } from "@anthropic-ai/sdk";
 import type { Turn } from "../agent/index.ts";
+import type { AskAgent } from "./server.ts";
 import { createApp, askAnthropic, HOUSEHOLD_TOKEN_HEADER } from "./server.ts";
 
 const TOKEN = "a-shared-household-token";
@@ -9,13 +10,15 @@ const TOKEN = "a-shared-household-token";
 const stubAgent = (reply = "Courgette risotto.") =>
   vi.fn().mockResolvedValue(reply);
 
+/** A kitchen with the stub agent in it, reached the way the page reaches it. */
+const kitchen = (askAgent: AskAgent = stubAgent()) =>
+  request(createApp({ askAgent, householdToken: TOKEN }));
+
 const conversation: Turn[] = [{ role: "user", content: "What's for lunch?" }];
 
 describe("GET /api/household", () => {
   it("serves the diners and the kitchen's policy flags", async () => {
-    const res = await request(
-      createApp({ askAgent: stubAgent(), accessToken: TOKEN }),
-    )
+    const res = await kitchen()
       .get("/api/household")
       .set(HOUSEHOLD_TOKEN_HEADER, TOKEN);
 
@@ -32,9 +35,7 @@ describe("GET /api/household", () => {
   });
 
   it("keeps the kitchen's substitutions to itself", async () => {
-    const res = await request(
-      createApp({ askAgent: stubAgent(), accessToken: TOKEN }),
-    )
+    const res = await kitchen()
       .get("/api/household")
       .set(HOUSEHOLD_TOKEN_HEADER, TOKEN);
 
@@ -47,7 +48,7 @@ describe("GET /api/household", () => {
 describe("POST /api/chat", () => {
   it("hands the target and the whole conversation to the agent", async () => {
     const askAgent = stubAgent("Rice noodles, then.");
-    const res = await request(createApp({ askAgent, accessToken: TOKEN }))
+    const res = await kitchen(askAgent)
       .post("/api/chat")
       .set(HOUSEHOLD_TOKEN_HEADER, TOKEN)
       .send({
@@ -73,7 +74,7 @@ describe("POST /api/chat", () => {
 
   it("refuses a meal for nobody", async () => {
     const askAgent = stubAgent();
-    const res = await request(createApp({ askAgent, accessToken: TOKEN }))
+    const res = await kitchen(askAgent)
       .post("/api/chat")
       .set(HOUSEHOLD_TOKEN_HEADER, TOKEN)
       .send({ target: [], conversation });
@@ -85,7 +86,7 @@ describe("POST /api/chat", () => {
 
   it("refuses a diner the household has never heard of", async () => {
     const askAgent = stubAgent();
-    const res = await request(createApp({ askAgent, accessToken: TOKEN }))
+    const res = await kitchen(askAgent)
       .post("/api/chat")
       .set(HOUSEHOLD_TOKEN_HEADER, TOKEN)
       .send({ target: ["Gomez"], conversation });
@@ -97,7 +98,7 @@ describe("POST /api/chat", () => {
 
   it("refuses a diner named twice", async () => {
     const askAgent = stubAgent();
-    const res = await request(createApp({ askAgent, accessToken: TOKEN }))
+    const res = await kitchen(askAgent)
       .post("/api/chat")
       .set(HOUSEHOLD_TOKEN_HEADER, TOKEN)
       .send({ target: ["Kiana", "Kiana"], conversation });
@@ -108,7 +109,7 @@ describe("POST /api/chat", () => {
 
   it("refuses a conversation with nothing to answer", async () => {
     const askAgent = stubAgent();
-    const res = await request(createApp({ askAgent, accessToken: TOKEN }))
+    const res = await kitchen(askAgent)
       .post("/api/chat")
       .set(HOUSEHOLD_TOKEN_HEADER, TOKEN)
       .send({ target: ["Kiana"], conversation: [] });
@@ -119,7 +120,7 @@ describe("POST /api/chat", () => {
 
   it("refuses a turn from someone other than the diner or the agent", async () => {
     const askAgent = stubAgent();
-    const res = await request(createApp({ askAgent, accessToken: TOKEN }))
+    const res = await kitchen(askAgent)
       .post("/api/chat")
       .set(HOUSEHOLD_TOKEN_HEADER, TOKEN)
       .send({
@@ -135,7 +136,7 @@ describe("POST /api/chat", () => {
     const askAgent = vi
       .fn()
       .mockRejectedValue(new Error("401 invalid x-api-key"));
-    const res = await request(createApp({ askAgent, accessToken: TOKEN }))
+    const res = await kitchen(askAgent)
       .post("/api/chat")
       .set(HOUSEHOLD_TOKEN_HEADER, TOKEN)
       .send({ target: ["Kiana"], conversation });
@@ -165,7 +166,7 @@ describe("askAnthropic", () => {
 describe("the access gate", () => {
   it("refuses a chat request carrying no token, without asking the agent", async () => {
     const askAgent = stubAgent();
-    const res = await request(createApp({ askAgent, accessToken: TOKEN }))
+    const res = await kitchen(askAgent)
       .post("/api/chat")
       .send({ target: ["Kiana"], conversation });
 
@@ -174,17 +175,17 @@ describe("the access gate", () => {
   });
 
   it("refuses a household request carrying no token", async () => {
-    const res = await request(
-      createApp({ askAgent: stubAgent(), accessToken: TOKEN }),
-    ).get("/api/household");
+    const askAgent = stubAgent();
+    const res = await kitchen(askAgent).get("/api/household");
 
     expect(res.status).toBe(401);
     expect(res.body.diners).toBeUndefined();
+    expect(askAgent).not.toHaveBeenCalled();
   });
 
   it("refuses a chat request carrying the wrong token, without asking the agent", async () => {
     const askAgent = stubAgent();
-    const res = await request(createApp({ askAgent, accessToken: TOKEN }))
+    const res = await kitchen(askAgent)
       .post("/api/chat")
       .set(HOUSEHOLD_TOKEN_HEADER, "not-the-household-token")
       .send({ target: ["Kiana"], conversation });
@@ -194,28 +195,28 @@ describe("the access gate", () => {
   });
 
   it("refuses a household request carrying the wrong token", async () => {
-    const res = await request(
-      createApp({ askAgent: stubAgent(), accessToken: TOKEN }),
-    )
+    const askAgent = stubAgent();
+    const res = await kitchen(askAgent)
       .get("/api/household")
       .set(HOUSEHOLD_TOKEN_HEADER, "not-the-household-token");
 
     expect(res.status).toBe(401);
     // The diners' names, constraints and dislikes are the household's own.
     expect(res.body.diners).toBeUndefined();
+    expect(askAgent).not.toHaveBeenCalled();
+  });
+
+  it("reads the token from the header the page writes it to", async () => {
+    // Pinned to the literal on this side too. The browser names the same header
+    // in its own code, and renaming this constant would otherwise leave every
+    // test green while breaking the wire between them.
+    expect(HOUSEHOLD_TOKEN_HEADER).toBe("x-household-token");
   });
 
   it("says the token is wrong, not that the kitchen is closed", async () => {
-    const refused = await request(
-      createApp({ askAgent: stubAgent(), accessToken: TOKEN }),
-    ).get("/api/household");
+    const refused = await kitchen().get("/api/household");
 
-    const failed = await request(
-      createApp({
-        askAgent: vi.fn().mockRejectedValue(new Error("rate limited")),
-        accessToken: TOKEN,
-      }),
-    )
+    const failed = await kitchen(vi.fn().mockRejectedValue(new Error("rate limited")))
       .post("/api/chat")
       .set(HOUSEHOLD_TOKEN_HEADER, TOKEN)
       .send({ target: ["Kiana"], conversation });
@@ -229,7 +230,7 @@ describe("the access gate", () => {
 
   it("will not take the token from the query string", async () => {
     const askAgent = stubAgent();
-    const res = await request(createApp({ askAgent, accessToken: TOKEN }))
+    const res = await kitchen(askAgent)
       .post(`/api/chat?token=${TOKEN}`)
       .send({ target: ["Kiana"], conversation });
 
@@ -241,7 +242,7 @@ describe("the access gate", () => {
 
   it("refuses everyone when no expected token was supplied", async () => {
     const askAgent = stubAgent();
-    const app = createApp({ askAgent, accessToken: "" });
+    const app = createApp({ askAgent, householdToken: "" });
 
     // A deployment that forgot the variable locks the kitchen; it does not
     // throw it open to anyone who sends an empty header.
@@ -257,9 +258,7 @@ describe("the access gate", () => {
   });
 
   it("still serves the page, which is what asks for the token", async () => {
-    const res = await request(
-      createApp({ askAgent: stubAgent(), accessToken: TOKEN }),
-    ).get("/");
+    const res = await kitchen().get("/");
 
     expect(res.status).toBe(200);
     expect(res.text).toContain("<title>food agent</title>");

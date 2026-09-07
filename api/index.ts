@@ -7,5 +7,5 @@ const client = new Anthropic({ apiKey: process.env["ANTHROPIC_API_KEY"] });
 
 export default createApp({
   askAgent: askAnthropic(client),
-  accessToken: process.env["HOUSEHOLD_TOKEN"] ?? "",
+  householdToken: process.env["HOUSEHOLD_TOKEN"] ?? "",
 });

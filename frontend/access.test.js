@@ -3,7 +3,8 @@ import {
   storedToken,
   rememberToken,
   forgetToken,
-  isRejection,
+  tokenWasRefused,
+  usableStorage,
   tokenHeader,
   HOUSEHOLD_TOKEN_HEADER,
 } from "./access.js";
@@ -34,16 +35,16 @@ describe("storedToken", () => {
   });
 });
 
-describe("isRejection", () => {
+describe("tokenWasRefused", () => {
   it("recognises the refusal that means the token is wrong", () => {
-    expect(isRejection(401)).toBe(true);
+    expect(tokenWasRefused(401)).toBe(true);
   });
 
   it("leaves every other failure alone", () => {
     // A 400 is a bad question and a 500 is the kitchen being closed; throwing
     // the token away for either would make the diner re-enter a working one.
     for (const status of [200, 400, 404, 500, 502, 504]) {
-      expect(isRejection(status)).toBe(false);
+      expect(tokenWasRefused(status)).toBe(false);
     }
   });
 });
@@ -108,10 +109,10 @@ describe("a token that is not really a token", () => {
   });
 });
 
-describe("storage the browser refuses to give us", () => {
-  // Private windows, and browsers set to block site data, throw on the very
-  // first touch. The gate has to keep working for this visit rather than
-  // taking the page down with it.
+describe("storage that gives out part-way through the visit", () => {
+  // A drawer that opened fine and then stops — a full quota, most often. The
+  // gate has to keep working for this visit rather than taking the page down
+  // with it.
   const hostileStorage = () => ({
     getItem: () => {
       throw new Error("access denied");
@@ -138,5 +139,44 @@ describe("storage the browser refuses to give us", () => {
 
   it("forgets without throwing", () => {
     expect(() => forgetToken(hostileStorage())).not.toThrow();
+  });
+});
+
+describe("usableStorage", () => {
+  it("keeps the device's own storage when the browser allows it", () => {
+    const real = fakeStorage();
+    const store = usableStorage(() => real);
+
+    rememberToken(store, "a-shared-household-token");
+
+    // The same drawer, so the token is still there on the next visit.
+    expect(storedToken(real)).toBe("a-shared-household-token");
+  });
+
+  it("still remembers the token for the visit when storage is blocked", () => {
+    // Reaching for `localStorage` at all throws where site data is blocked, so
+    // even the reaching is guarded. The token then lives in memory: asked for
+    // once a visit beats a gate that can never be got past.
+    const store = usableStorage(() => {
+      throw new Error("access denied");
+    });
+
+    rememberToken(store, "a-shared-household-token");
+
+    expect(storedToken(store)).toBe("a-shared-household-token");
+  });
+
+  it("falls back when storage is there but refuses to be written to", () => {
+    const store = usableStorage(() => ({
+      getItem: () => null,
+      setItem: () => {
+        throw new Error("quota exceeded");
+      },
+      removeItem: () => {},
+    }));
+
+    rememberToken(store, "a-shared-household-token");
+
+    expect(storedToken(store)).toBe("a-shared-household-token");
   });
 });
