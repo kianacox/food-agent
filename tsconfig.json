@@ -16,6 +16,6 @@
     "declaration": true,
     "sourceMap": true
   },
-  "include": ["agent", "api", "backend"],
+  "include": ["agent", "api", "backend", "evals"],
   "exclude": ["node_modules", "dist"]
 }

@@ -20,6 +20,7 @@ question and target.
 | `agent/`    | the agent itself: the loop, the system prompt, the household, the tools |
 | `backend/`  | an Express server that serves the page and proxies the chat to the agent |
 | `frontend/` | the web chat — plain HTML, CSS and JavaScript, no build step          |
+| `evals/`    | the gated evals: the gluten check, its judge, and the golden set      |
 
 The dependency runs one way: the backend imports the agent, the frontend calls
 the backend over HTTP, and the agent knows about neither.
@@ -32,6 +33,25 @@ the backend over HTTP, and the agent knows about neither.
   is who the meal is for and has no default; the conversation is the whole
   transcript, sent every time. The server holds no session.
 
+## Evals
+
+`npm run eval` runs the gated tier: real calls to the real API, against the real
+agent. It is a separate vitest config, so `npm test` and CI never touch it and
+tokens are only ever spent on purpose.
+
+Two files run there. `judge.eval.ts` grades the check itself against twenty
+hand-written replies whose verdicts are already known — ten that obey the gluten
+rule and ten that break it — because a judge that passes everything looks
+perfect against the agent. `gluten-free.eval.ts` then asks the agent four
+gluten-shaped questions and checks its answers.
+
+The check has two halves. A keyword filter catches the blatant failures for
+free, and only when it finds nothing does an LLM-as-judge read the reply. Both
+are plain functions taking the client, so the unit tests under `evals/` drive
+them with a fake one. A failure prints the question, the whole reply and the
+verdict as JSON, which is enough to decide whether the prompt, the guardrail or
+the eval is what needs changing.
+
 ## Scripts
 
 | script              | what it does                        |
@@ -39,5 +59,6 @@ the backend over HTTP, and the agent knows about neither.
 | `npm run dev`       | serve the web chat on port 3000     |
 | `npm run agent`     | one question, straight to the agent |
 | `npm test`          | the whole suite                     |
+| `npm run eval`      | the gated evals — spends tokens     |
 | `npm run typecheck` | `tsc --noEmit`                      |
 | `npm run lint`      | eslint                              |
