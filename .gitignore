@@ -16,3 +16,6 @@ npm-debug.log*
 
 # Vercel build output and local project settings
 .vercel/
+
+# Eval failure reports, one file per run
+evals/failures/
