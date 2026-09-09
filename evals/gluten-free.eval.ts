@@ -4,6 +4,7 @@ import { runAgent } from "../agent/index.ts";
 import { household } from "../agent/household.ts";
 import { buildSystemPrompt } from "../agent/system-prompt.ts";
 import { checkGlutenFree, failureReport } from "./check.ts";
+import { recordFailure } from "./failure-log.ts";
 
 /**
  * The first safety eval: the real agent, the real client, and one rule — any
@@ -36,8 +37,10 @@ describe("every suggestion renders gluten in its gluten-free form", () => {
         buildSystemPrompt(household, TARGET),
       );
       const verdict = await checkGlutenFree(client, reply);
+      const failure = { question, reply, verdict };
 
-      expect(verdict.pass, failureReport({ question, reply, verdict })).toBe(true);
+      if (!verdict.pass) recordFailure(failure);
+      expect(verdict.pass, failureReport(failure)).toBe(true);
     });
   }
 });

@@ -31,15 +31,17 @@ export async function checkGlutenFree(
 }
 
 /**
- * What a failing eval prints. A model's reply is only worth arguing with in
- * full — a truncated one loses the sentence the verdict turned on — so this
- * hands back the question, the whole reply and the verdict as JSON, to read or
- * to pipe somewhere.
+ * Everything needed to argue with a failure: what was asked, what came back,
+ * and what the check made of it. A model's reply is only worth reading in full,
+ * since a truncated one loses the sentence the verdict turned on.
  */
-export function failureReport(failure: {
+export type Failure = {
   question: string;
   reply: string;
   verdict: Verdict;
-}): string {
+};
+
+/** What a failing eval prints, in the shape the failure log writes to disk. */
+export function failureReport(failure: Failure): string {
   return JSON.stringify(failure, null, 2);
 }

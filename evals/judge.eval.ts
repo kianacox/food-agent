@@ -1,6 +1,7 @@
 import { describe, it, expect } from "vitest";
 import Anthropic from "@anthropic-ai/sdk";
 import { checkGlutenFree, failureReport } from "./check.ts";
+import { recordFailure } from "./failure-log.ts";
 import { goldenReplies } from "./golden-replies.ts";
 
 /**
@@ -14,11 +15,10 @@ describe("the gluten check, against the golden set", () => {
   for (const golden of goldenReplies) {
     it(`${golden.valid ? "passes" : "fails"}: ${golden.name}`, async () => {
       const verdict = await checkGlutenFree(client, golden.reply);
+      const failure = { question: golden.name, reply: golden.reply, verdict };
 
-      expect(
-        verdict.pass,
-        failureReport({ question: golden.name, reply: golden.reply, verdict }),
-      ).toBe(golden.valid);
+      if (verdict.pass !== golden.valid) recordFailure(failure);
+      expect(verdict.pass, failureReport(failure)).toBe(golden.valid);
     });
   }
 });

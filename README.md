@@ -48,9 +48,13 @@ gluten-shaped questions and checks its answers.
 The check has two halves. A keyword filter catches the blatant failures for
 free, and only when it finds nothing does an LLM-as-judge read the reply. Both
 are plain functions taking the client, so the unit tests under `evals/` drive
-them with a fake one. A failure prints the question, the whole reply and the
-verdict as JSON, which is enough to decide whether the prompt, the guardrail or
-the eval is what needs changing.
+them with a fake one.
+
+A failure gives you the question, the whole reply and the verdict as JSON —
+enough to decide whether the prompt, the guardrail or the eval is what needs
+changing. It goes to the terminal, and to `evals/failures/`, one file per run
+named for the UTC time the run started. Only a failing run writes a file, so an
+empty directory means the last run was clean. The directory is not committed.
 
 ## Scripts
 
