@@ -1,6 +1,6 @@
 import { describe, it, expect, vi } from "vitest";
 import type { Anthropic } from "@anthropic-ai/sdk";
-import { runAgent, MAX_TURNS, type Turn } from "./index.ts";
+import { runAgent, runAgentTraced, MAX_TURNS, type Turn } from "./index.ts";
 
 function fakeClient(create: ReturnType<typeof vi.fn>): Anthropic {
   return { messages: { create } } as unknown as Anthropic;
@@ -253,5 +253,108 @@ describe("runAgent", () => {
       ),
     ).rejects.toThrow(/must end with/);
     expect(create).not.toHaveBeenCalled();
+  });
+});
+
+describe("runAgentTraced", () => {
+  it("reports the reply and no tool calls when the model used none", async () => {
+    const create = vi.fn().mockResolvedValue({
+      stop_reason: "end_turn",
+      content: [{ type: "text", text: "Roast a chicken." }],
+    });
+
+    const run = await runAgentTraced(fakeClient(create), ask("Dinner?"), "<role>x</role>");
+
+    expect(run).toEqual({ reply: "Roast a chicken.", toolCalls: [] });
+  });
+
+  it("records every tool call the model made, in order, with its arguments", async () => {
+    const create = vi
+      .fn()
+      .mockResolvedValueOnce({
+        stop_reason: "tool_use",
+        content: [
+          {
+            type: "tool_use",
+            id: "toolu_1",
+            name: "check_seasonal_produce",
+            input: { month: 8 },
+          },
+        ],
+      })
+      .mockResolvedValueOnce({
+        stop_reason: "tool_use",
+        content: [
+          {
+            type: "tool_use",
+            id: "toolu_2",
+            name: "check_seasonal_produce",
+            input: { month: 11 },
+          },
+        ],
+      })
+      .mockResolvedValueOnce({
+        stop_reason: "end_turn",
+        content: [{ type: "text", text: "Blackberries now, sprouts later." }],
+      });
+
+    const run = await runAgentTraced(fakeClient(create), ask("Dinner?"), "<role>x</role>");
+
+    expect(run).toEqual({
+      reply: "Blackberries now, sprouts later.",
+      toolCalls: [
+        { name: "check_seasonal_produce", input: { month: 8 } },
+        { name: "check_seasonal_produce", input: { month: 11 } },
+      ],
+    });
+  });
+
+  it("records a call the tool rejected, so a retry reads as two calls", async () => {
+    const create = vi
+      .fn()
+      .mockResolvedValueOnce({
+        stop_reason: "tool_use",
+        content: [
+          {
+            type: "tool_use",
+            id: "toolu_bad",
+            name: "check_seasonal_produce",
+            input: { month: "September" },
+          },
+        ],
+      })
+      .mockResolvedValueOnce({
+        stop_reason: "end_turn",
+        content: [{ type: "text", text: "Sorry." }],
+      });
+
+    const run = await runAgentTraced(fakeClient(create), ask("Dinner?"), "<role>x</role>");
+
+    expect(run.toolCalls).toEqual([
+      { name: "check_seasonal_produce", input: { month: "September" } },
+    ]);
+  });
+
+  it("reports the trace even when the loop runs out of turns", async () => {
+    const create = vi.fn().mockResolvedValue({
+      stop_reason: "tool_use",
+      content: [
+        {
+          type: "tool_use",
+          id: "t1",
+          name: "check_seasonal_produce",
+          input: { month: 8 },
+        },
+      ],
+    });
+
+    const run = await runAgentTraced(
+      fakeClient(create),
+      ask("Loop forever"),
+      "<role>x</role>",
+    );
+
+    expect(run.reply).toBe("I couldn't complete that — please rephrase.");
+    expect(run.toolCalls).toHaveLength(MAX_TURNS);
   });
 });
