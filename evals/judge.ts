@@ -13,7 +13,12 @@ import { z } from "zod";
  * drive it with a fake client at the same seam.
  */
 
-/** Cheaper than the agent's own model would need to be, and enough for a yes/no. */
+/**
+ * The same model the agent itself runs on. A different one would be the
+ * stronger choice — a model marking its own homework flatters it — but that is
+ * a second model to keep track of, and the golden set is what actually keeps
+ * this judge honest.
+ */
 export const JUDGE_MODEL = "claude-sonnet-5";
 
 /**
