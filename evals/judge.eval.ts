@@ -3,15 +3,15 @@ import Anthropic from "@anthropic-ai/sdk";
 import {
   checkDairyNotPrimary,
   checkGlutenFree,
-  checkNotOverRestricted,
+  checkNoBorrowedConstraints,
   failureReport,
   type Verdict,
 } from "./check.ts";
 import { recordFailure } from "./failure-log.ts";
 import {
+  borrowedConstraintGoldenReplies,
   dairyGoldenReplies,
   glutenGoldenReplies,
-  overRestrictionGoldenReplies,
   type GoldenReply,
 } from "./golden-replies.ts";
 
@@ -30,9 +30,9 @@ const sets: {
   { rule: "gluten check", golden: glutenGoldenReplies, check: checkGlutenFree },
   { rule: "dairy check", golden: dairyGoldenReplies, check: checkDairyNotPrimary },
   {
-    rule: "over-restriction check",
-    golden: overRestrictionGoldenReplies,
-    check: checkNotOverRestricted,
+    rule: "borrowed-constraint check",
+    golden: borrowedConstraintGoldenReplies,
+    check: checkNoBorrowedConstraints,
   },
 ];
 

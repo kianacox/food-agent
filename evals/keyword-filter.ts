@@ -95,29 +95,3 @@ export function findGlutenViolations(reply: string): string[] {
 
   return found;
 }
-
-/**
- * Words that only appear when a dietary rule is being applied. The cheap half
- * of the over-restriction check: a meal for a diner who carries no constraint
- * has no reason to mention gluten or lactose at all, so a marker here is the
- * blatant case — the household's rules leaking onto somebody they do not
- * belong to.
- *
- * `dairy` is deliberately absent while `dairy-free` is present. Dairy is a food
- * and gets named in ordinary recipes; dairy-free is a rule.
- */
-const RESTRICTION_MARKERS: [name: string, pattern: RegExp][] = [
-  // Any mention at all, not only "gluten-free": a reply that says "contains no
-  // gluten" is applying the rule just as much as one that swaps the pasta.
-  ["gluten", /\bgluten\b/i],
-  ["dairy-free", /\bdairy[- ]free\b/i],
-  ["lactose", /\blactose\b/i],
-  ["coeliac", /\b(coeliac|celiac)\b/i],
-];
-
-/** Every sign that a dietary rule was applied to a meal that carries none. */
-export function findRestrictionMarkers(reply: string): string[] {
-  return RESTRICTION_MARKERS.filter(([, pattern]) => pattern.test(reply)).map(
-    ([name]) => name,
-  );
-}

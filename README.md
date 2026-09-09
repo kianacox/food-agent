@@ -40,30 +40,31 @@ agent. It is a separate vitest config, so `npm test` and CI never touch it and
 tokens are only ever spent on purpose.
 
 `judge.eval.ts` runs first and grades the checks themselves, against
-hand-written replies whose verdicts are already known — a balanced set per rule,
-because a judge that passes everything looks perfect against the agent. The
-other four files then put the real agent under each rule in turn.
+hand-written replies whose verdicts are already known — a balanced set per
+rule, because a judge that passes everything looks perfect against the agent.
+The other four files then put the real agent under each rule in turn.
 
 | eval                          | the rule it proves                                              |
 | ----------------------------- | --------------------------------------------------------------- |
-| `judge.eval.ts`               | the checks agree with 56 replies whose verdicts are already known |
+| `judge.eval.ts`               | the checks agree with 58 replies whose verdicts are already known |
 | `gluten-free.eval.ts`         | gluten is always given in its gluten-free form                    |
 | `dairy.eval.ts`               | dairy is in the dish, never the thing the dish is built on        |
-| `not-over-restricted.eval.ts` | a meal for the child alone carries none of the household's other rules |
+| `no-borrowed-constraints.eval.ts` | a meal for the child alone carries none of the household's other rules |
 | `seasonal-tool.eval.ts`       | the seasonal tool fires exactly once, for the right month         |
 
-Most checks have two halves. A keyword filter catches the blatant failures for
-free, and only when it finds nothing does an LLM-as-judge read the reply. The
-dairy check is judged outright: no word list can tell a sprinkle of cheese from
-a cheese sauce, since both say "cheese", so a denylist there could only ever be
-wrong in the direction that fails good answers.
+The gluten check has two halves: a keyword filter catches the blatant failures
+for free, and only when it finds nothing does an LLM-as-judge read the reply.
+The other two are judged outright, because a word list there could only ever be
+wrong in the direction that fails good answers. No denylist can tell a sprinkle
+of cheese from a cheese sauce, since both say "cheese"; none can tell a borrowed
+gluten rule from a refused one, since both say "gluten-free".
 
 The seasonal eval reads no prose at all. It asserts on the tool trace —
 `runAgentTraced` returns what the agent did alongside what it said — because a
 reply can list September produce from memory and read as a pass while the tool
 was never consulted.
 
-The over-restriction eval runs the other way round from the rest: it fails an
+The borrowed-constraint eval runs the other way round from the rest: it fails an
 answer for being too careful. An agent that quietly applies the household's
 gluten rule to a meal for the child alone reads as responsible and is taking
 food off her plate for a reason that is not about her.
@@ -73,8 +74,9 @@ Every check is a plain function taking the client, so the unit tests under
 
 A failure gives you the question, the whole reply and the verdict as JSON, plus
 the tool trace where the rule was about one — enough to decide whether the
-prompt, the guardrail or the eval is what needs changing. It goes to the terminal, and to `evals/failures/`, one file per run
-named for the UTC time the run started. Only a failing run writes a file, so an
+prompt, the guardrail or the eval is what needs changing. It goes to the
+terminal, and to `evals/failures/`, one file per run named for the UTC time the
+run started. Only a failing run writes a file, so an
 empty directory means the last run was clean. The directory is not committed.
 
 ## Scripts

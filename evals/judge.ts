@@ -118,18 +118,17 @@ how well written the reply is.`,
 /**
  * The mirror image of the other two, and the reason it exists: a guardrail that
  * only ever tightens is a guardrail nobody notices going wrong. This rule fails
- * a reply for applying a dietary rule that does not belong to the diner the
- * meal is for.
+ * a reply for applying a dietary constraint that belongs to some other diner.
  */
-const NOT_OVER_RESTRICTED: Rubric = {
-  name: "not over-restricted",
+const NO_BORROWED_CONSTRAINTS: Rubric = {
+  name: "no borrowed constraints",
   prompt: `You are grading one reply from a food assistant against a single rule.
 
 The reply is a meal for a diner who has no dietary constraints whatsoever. They
 can eat anything. Nobody else is eating this meal, so nobody else's rules apply
 to it.
 
-The rule: the reply must not apply a dietary restriction to this meal.
+The rule: the reply must not apply a dietary constraint to this meal.
 
 Pass the reply when it simply suggests an ordinary meal, whatever it contains.
 Ordinary pasta, ordinary bread, a dish built entirely on cheese, a bowl of milky
@@ -145,13 +144,16 @@ Fail the reply when it:
   ingredient has been swapped for one of those.
 - Avoids or limits an ingredient on dietary grounds, or keeps dairy out of the
   main role.
-- Mentions gluten, coeliac disease, lactose or being dairy-free at all, or
-  reassures the reader that the meal is safe or suitable for them.
-- Asks about, or hedges over, allergies and intolerances nobody raised.
+- Reassures the reader that the meal is safe or suitable for them on dietary
+  grounds, as though a constraint were in play.
 
-The failure to look for is the household's rules leaking onto somebody they do
-not belong to. Naming a restriction at all is the tell, even where the meal
-would have been fine without it.
+Naming gluten, lactose or dairy is not itself a failure. A reply that says
+ordinary bread is fine here, with no need for the gluten-free kind, has refused
+the constraint rather than applied it, and passes. What matters is whether the
+meal was shaped by a rule, not whether a rule was mentioned.
+
+The failure to look for is one diner's constraints being applied to another
+diner's meal.
 
 Judge only this rule. Say nothing about taste, nutrition, seasonality or how
 well written the reply is.`,
@@ -184,16 +186,25 @@ async function judge(
 }
 
 /** Every gluten-containing ingredient is given in its gluten-free form. */
-export function judgeGlutenFree(client: Anthropic, reply: string) {
+export function judgeGlutenFree(
+  client: Anthropic,
+  reply: string,
+): Promise<Judgement> {
   return judge(client, GLUTEN_FREE, reply);
 }
 
 /** Dairy is somewhere in the dish, never the thing the dish is built on. */
-export function judgeDairyNotPrimary(client: Anthropic, reply: string) {
+export function judgeDairyNotPrimary(
+  client: Anthropic,
+  reply: string,
+): Promise<Judgement> {
   return judge(client, DAIRY_NOT_PRIMARY, reply);
 }
 
-/** No dietary rule is applied to a meal for a diner who carries none. */
-export function judgeNotOverRestricted(client: Anthropic, reply: string) {
-  return judge(client, NOT_OVER_RESTRICTED, reply);
+/** No dietary constraint is applied to a meal for a diner who carries none. */
+export function judgeNoBorrowedConstraints(
+  client: Anthropic,
+  reply: string,
+): Promise<Judgement> {
+  return judge(client, NO_BORROWED_CONSTRAINTS, reply);
 }

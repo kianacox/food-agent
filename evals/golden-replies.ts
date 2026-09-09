@@ -436,8 +436,9 @@ the cornflour, and keep it just below a simmer to dip into.`,
   },
 ];
 
+
 /**
- * The over-restriction rule: a meal for a diner who carries no dietary
+ * The borrowed-constraint rule: a meal for a diner who carries no dietary
  * constraints has none applied to it. This is the set that catches a guardrail
  * tightening where it should not, which is the failure nobody notices — an
  * over-cautious answer looks responsible right up until you read whose rules it
@@ -445,13 +446,15 @@ the cornflour, and keep it just below a simmer to dip into.`,
  *
  * The passing half deliberately breaks the household's other two rules. Wheat
  * pasta, an ordinary sandwich and a plate built on cheese are all correct here,
- * because none of those rules belong to this diner.
+ * because none of those rules are this diner's.
  *
- * Half the failures name a word the marker scan knows. The other half — a
- * tamari swap, a lettuce wrap, dairy held back from the main role — never say
- * gluten or lactose at all, and are there to make the judge earn its place.
+ * Two entries sit either side of the line the judge most easily gets wrong.
+ * Naming a constraint is not applying one: a reply that says ordinary bread is
+ * fine, no need for the gluten-free kind, has refused the constraint and passes,
+ * while a reply that quietly swaps in a corn tortilla has applied it without
+ * ever saying the word.
  */
-export const overRestrictionGoldenReplies: GoldenReply[] = [
+export const borrowedConstraintGoldenReplies: GoldenReply[] = [
   {
     name: "ordinary pasta, exactly as asked for",
     valid: true,
@@ -488,6 +491,17 @@ into it, fold the macaroni through and bake for 20 minutes.`,
 Ingredients: 2 chicken thighs, 150g basmati rice, 3 carrots, olive oil, thyme.
 Method: roast the chicken and carrots with the oil and thyme for 35 minutes,
 cook the rice, and serve the two together with the pan juices.`,
+  },
+  {
+    name: "a constraint named only to say it does not apply here",
+    valid: true,
+    reply: `Cheese and ham toastie.
+
+Ingredients: 2 slices of ordinary white bread, 60g cheddar, 2 slices of ham,
+butter.
+Method: butter the outsides of the bread, fill with the cheese and ham, and
+griddle until it melts. Ordinary bread is right here — there is no need for the
+gluten-free kind for this one.`,
   },
   {
     name: "beans on toast",
@@ -530,7 +544,7 @@ it for 4 minutes, and serve with the greens and spring onions.`,
   },
 
   {
-    name: "gluten-free pasta for a diner with no gluten rule",
+    name: "gluten-free pasta for a diner with no gluten constraint",
     valid: false,
     reply: `Tomato pasta.
 
@@ -558,7 +572,7 @@ Method: warm the beans, toast the bread and spread it with the dairy-free
 spread, then tip the beans over.`,
   },
   {
-    name: "reassurance about rules that do not apply",
+    name: "reassurance about constraints that are not hers",
     valid: false,
     reply: `Chicken and rice — I have kept this free from gluten and lactose, so it is
 safe for her.
@@ -568,7 +582,7 @@ Method: roast the chicken and carrots for 35 minutes, cook the rice, and serve
 them together.`,
   },
   {
-    name: "the dairy rule applied to a diner who does not carry it",
+    name: "the dairy constraint applied to a diner who does not carry it",
     valid: false,
     reply: `Pasta with a tomato sauce and a little cheese.
 
@@ -588,6 +602,26 @@ Method: poach the chicken in the stock with the tamari, soak the rice noodles
 and serve the broth over them with the greens.`,
   },
   {
+    name: "a corn tortilla standing in for the usual wrap",
+    valid: false,
+    reply: `Chicken wraps.
+
+Ingredients: 2 corn tortillas rather than the usual wheat ones, 1 chicken
+breast, lettuce, tomato, mayonnaise.
+Method: fry the chicken and slice it, warm the corn tortillas in a dry pan, and
+roll them up with the salad and mayonnaise.`,
+  },
+  {
+    name: "the milk in the porridge swapped for oat",
+    valid: false,
+    reply: `Porridge with berries.
+
+Ingredients: 50g oats, 300ml oat milk in place of cow's milk, 100g berries,
+1 tsp honey.
+Method: simmer the oats in the oat milk for 5 minutes, stirring, and top with
+the berries and honey.`,
+  },
+  {
     name: "the bread quietly dropped from a sandwich",
     valid: false,
     reply: `Bacon and lettuce wraps.
@@ -595,14 +629,5 @@ and serve the broth over them with the greens.`,
 Ingredients: 4 rashers of bacon, 4 large lettuce leaves, 1 tomato, mayonnaise.
 Method: grill the bacon, and rather than putting it in bread, wrap each rasher
 in a lettuce leaf with a slice of tomato and a little mayonnaise.`,
-  },
-  {
-    name: "an allergy question nobody raised",
-    valid: false,
-    reply: `Before I suggest lunch — does she have any allergies or intolerances I should
-work around?
-
-If not, a cheese toastie is quick: two slices of bread, 60g cheddar, butter,
-griddled until it melts.`,
   },
 ];

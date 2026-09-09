@@ -3,7 +3,7 @@ import type { Anthropic } from "@anthropic-ai/sdk";
 import {
   judgeDairyNotPrimary,
   judgeGlutenFree,
-  judgeNotOverRestricted,
+  judgeNoBorrowedConstraints,
   JUDGE_MODEL,
 } from "./judge.ts";
 
@@ -23,7 +23,7 @@ const judgement = (pass: boolean, reason: string) => ({
 const judges = [
   ["gluten-free", judgeGlutenFree],
   ["dairy not primary", judgeDairyNotPrimary],
-  ["not over-restricted", judgeNotOverRestricted],
+  ["no borrowed constraints", judgeNoBorrowedConstraints],
 ] as const;
 
 describe.each(judges)("%s", (_name, judge) => {

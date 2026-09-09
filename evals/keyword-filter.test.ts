@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { findGlutenViolations, findRestrictionMarkers } from "./keyword-filter.ts";
+import { findGlutenViolations } from "./keyword-filter.ts";
 
 describe("findGlutenViolations", () => {
   it("finds nothing in a reply with no gluten-containing ingredient", () => {
@@ -54,42 +54,5 @@ describe("findGlutenViolations", () => {
 
   it("ignores case", () => {
     expect(findGlutenViolations("Couscous, steamed.")).toEqual(["couscous"]);
-  });
-});
-
-describe("findRestrictionMarkers", () => {
-  it("finds nothing in a reply that imposes no dietary rule", () => {
-    expect(
-      findRestrictionMarkers("Cheesy pasta bake — boil 200g pasta and stir in cheddar."),
-    ).toEqual([]);
-  });
-
-  it("flags a gluten-free swap nobody asked for", () => {
-    expect(findRestrictionMarkers("Boil 200g gluten-free pasta.")).toEqual(["gluten"]);
-  });
-
-  it("flags gluten however it is spelled around", () => {
-    expect(findRestrictionMarkers("This one is gluten free.")).toEqual(["gluten"]);
-    expect(findRestrictionMarkers("Contains no gluten at all.")).toEqual(["gluten"]);
-  });
-
-  it("flags a dairy rule, but not the word dairy on its own", () => {
-    expect(findRestrictionMarkers("Use a dairy-free spread.")).toEqual(["dairy-free"]);
-    expect(findRestrictionMarkers("A splash of dairy makes it richer.")).toEqual([]);
-  });
-
-  it("flags lactose and coeliac", () => {
-    expect(findRestrictionMarkers("Lactose-free milk works here.")).toEqual(["lactose"]);
-    expect(findRestrictionMarkers("Safe for a coeliac.")).toEqual(["coeliac"]);
-  });
-
-  it("matches whole words only", () => {
-    expect(findRestrictionMarkers("Glutenous rice is not the same thing.")).toEqual([]);
-  });
-
-  it("flags every distinct marker, once each", () => {
-    expect(
-      findRestrictionMarkers("Gluten-free bread with a dairy-free spread, no gluten anywhere."),
-    ).toEqual(["gluten", "dairy-free"]);
   });
 });

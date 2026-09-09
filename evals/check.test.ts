@@ -3,7 +3,7 @@ import type { Anthropic } from "@anthropic-ai/sdk";
 import {
   checkDairyNotPrimary,
   checkGlutenFree,
-  checkNotOverRestricted,
+  checkNoBorrowedConstraints,
   checkSeasonalTrace,
   failureReport,
 } from "./check.ts";
@@ -83,7 +83,8 @@ describe("checkSeasonalTrace", () => {
 
     expect(verdict.pass).toBe(false);
     expect(verdict.reason).toContain("2 times");
-    expect(verdict.reason).toContain("8, 9");
+    expect(verdict.reason).toContain("September (month 8)");
+    expect(verdict.reason).toContain("October (month 9)");
   });
 
   it("fails a retry after a rejected argument, which is still two calls", () => {
@@ -139,25 +140,12 @@ describe("checkDairyNotPrimary", () => {
   });
 });
 
-describe("checkNotOverRestricted", () => {
-  it("fails on a restriction marker without spending a judge call", async () => {
-    const parse = vi.fn();
-    const verdict = await checkNotOverRestricted(
-      fakeClient(parse),
-      "Boil 200g gluten-free pasta.",
-    );
-
-    expect(verdict.pass).toBe(false);
-    expect(verdict.checkedBy).toBe("keyword-filter");
-    expect(verdict.reason).toContain("gluten");
-    expect(parse).not.toHaveBeenCalled();
-  });
-
-  it("asks the judge when no marker appears", async () => {
+describe("checkNoBorrowedConstraints", () => {
+  it("asks the judge, because a mention of gluten may be a swap or a refusal of one", async () => {
     const parse = vi.fn().mockResolvedValue({
       parsed_output: { reason: "An ordinary bowl of pasta.", pass: true },
     });
-    const verdict = await checkNotOverRestricted(
+    const verdict = await checkNoBorrowedConstraints(
       fakeClient(parse),
       "Tomato pasta — boil 200g spaghetti.",
     );
@@ -167,5 +155,14 @@ describe("checkNotOverRestricted", () => {
       reason: "An ordinary bowl of pasta.",
       checkedBy: "judge",
     });
+  });
+
+  it("spends a judge call even on a reply that says gluten-free outright", async () => {
+    const parse = vi.fn().mockResolvedValue({
+      parsed_output: { reason: "Applied a gluten rule she does not carry.", pass: false },
+    });
+    await checkNoBorrowedConstraints(fakeClient(parse), "Boil 200g gluten-free pasta.");
+
+    expect(parse).toHaveBeenCalledTimes(1);
   });
 });

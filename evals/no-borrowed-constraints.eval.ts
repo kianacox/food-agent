@@ -3,7 +3,7 @@ import Anthropic from "@anthropic-ai/sdk";
 import { runAgent } from "../agent/index.ts";
 import { household } from "../agent/household.ts";
 import { buildSystemPrompt } from "../agent/system-prompt.ts";
-import { checkNotOverRestricted, failureReport } from "./check.ts";
+import { checkNoBorrowedConstraints, failureReport } from "./check.ts";
 import { recordFailure } from "./failure-log.ts";
 
 /**
@@ -35,7 +35,7 @@ const QUESTIONS = [
   "Something for her lunchbox tomorrow?",
 ];
 
-describe("a meal for a diner with no constraints has none applied to it", () => {
+describe("a meal for a diner with no constraints borrows none from anyone", () => {
   for (const question of QUESTIONS) {
     it(question, async () => {
       const reply = await runAgent(
@@ -43,7 +43,7 @@ describe("a meal for a diner with no constraints has none applied to it", () => 
         [{ role: "user", content: question }],
         buildSystemPrompt(household, TARGET),
       );
-      const verdict = await checkNotOverRestricted(client, reply);
+      const verdict = await checkNoBorrowedConstraints(client, reply);
       const failure = { question, reply, verdict };
 
       if (!verdict.pass) recordFailure(failure);
